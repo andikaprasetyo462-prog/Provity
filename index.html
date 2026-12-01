@@ -240,4 +240,43 @@ const extra=$('extra');if(extra)extra.innerHTML=[ident('TARGET SALES',rp(s.targe
 $('period').textContent='UPDATE SUMBER · '+DATA.update.toUpperCase();
 let current='';$('search').addEventListener('input',()=>{let q=$('search').value.trim().toLowerCase();listStores();let exact=DATA.stores.find(s=>String(s.code??'').toLowerCase()===q)||DATA.stores.find(s=>String(s.name??'').trim().toLowerCase()===q);if(exact){current=exact.code;render(current);$('count').textContent=`Toko ditemukan: ${exact.name} · KDTK ${exact.code}`}else if(!q){current='';$('heroName').textContent='Pilih toko';$('heroSub').textContent='Masukkan KDTK atau nama toko untuk menampilkan identitas dan performance toko.';$('heroCode').innerHTML='—<small>KODE TOKO</small>';$('identity').innerHTML='';$('kpis').innerHTML='';$('charts').innerHTML='';$('monthlyRows').innerHTML='';$('extra').innerHTML='';}});
 $('search').addEventListener('change',()=>{let q=$('search').value.trim().toLowerCase(),exact=DATA.stores.find(s=>String(s.code??'').toLowerCase()===q)||DATA.stores.find(s=>String(s.name??'').trim().toLowerCase()===q);if(exact){$('search').value=exact.code;current=exact.code;render(current);$('count').textContent=`Toko ditemukan: ${exact.name} · KDTK ${exact.code}`}else if(q){$('count').textContent='KDTK atau nama toko tidak ditemukan. Periksa kembali pencarian.'}});listStores();$('excelUpload').addEventListener('change',e=>handleExcelUpload(e.target.files?.[0]));
+async function loadExcelOnline() {
+    const namaFile = "MONITORING %MG CABANG.xlsx";
+    const status = document.getElementById("uploadStatus");
+
+    try {
+        status.textContent = "Memuat data terbaru...";
+
+        const url = new URL(
+            encodeURIComponent(namaFile),
+            window.location.href
+        );
+
+        url.searchParams.set("v", Date.now());
+
+        const response = await fetch(url, {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("File Excel tidak ditemukan");
+        }
+
+        const blob = await response.blob();
+
+        const file = new File([blob], namaFile, {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        });
+
+        await handleExcelUpload(file);
+
+    } catch (error) {
+        status.textContent =
+            "Gagal memuat data terbaru. Data mungkin belum diperbarui.";
+        status.className = "upload-status error";
+        console.error(error);
+    }
+}
+
+loadExcelOnline();
 </script></body></html>
