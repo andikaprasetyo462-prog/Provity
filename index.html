@@ -257,7 +257,48 @@ if (!months.length) {
     throw Error('Periode bulanan tidak ditemukan.');
 }
 {
- const months=[];for(let i=0;i<12;i++){const base=19+i*8;const dateHeader=rows[5]?.[base];if(dateHeader===undefined||dateHeader===null)break;let d;if(typeof dateHeader==='number')d=new Date(Date.UTC(1899,11,30)+dateHeader*86400000);else d=new Date(dateHeader);const label=monthNames[i]+' '+(Number.isNaN(d.getTime())?'2026':d.getUTCFullYear());months.push({base,period:label});}
+ 
+const months = [];
+let lastPeriod = null;
+
+for (let i = 0; i < 12; i++) {
+    const base = 19 + i * 8;
+    const dateHeader = rows[5]?.[base];
+
+    if (dateHeader == null ||
+        dateHeader === '') break;
+
+    if (/YTD|TOTAL|AVERAGE/i.test(
+        String(dateHeader))) break;
+
+    const d = typeof dateHeader === 'number'
+        ? new Date(Date.UTC(1899, 11, 30)
+            + dateHeader * 86400000)
+        : new Date(dateHeader);
+
+    if (Number.isNaN(d.getTime())) break;
+
+    const year = d.getUTCFullYear();
+    const month = d.getUTCMonth();
+    const periodKey = year * 12 + month;
+
+    if (lastPeriod !== null &&
+        periodKey !== lastPeriod + 1) {
+        break;
+    }
+
+    months.push({
+        base,
+        period: monthNames[month] + ' ' + year
+    });
+
+    lastPeriod = periodKey;
+}
+
+if (months.length === 0) {
+    throw Error('Periode bulanan tidak valid.');
+}
+  
  const stores=[];for(let rn=8;rn<=10000;rn++){const r=rows[rn];if(!r)continue;const code=cell(r,3);if(code===null||! /^[A-Z0-9]{3,6}$/i.test(String(code).trim()))continue;const mo=months.map(({base,period})=>({period,sales_total:cell(r,base),margin_total:cell(r,base+1),hj:cell(r,base+2),nett:cell(r,base+3),struk:cell(r,base+4),apc:cell(r,base+5),margin:cell(r,base+6),mg:cell(r,base+7)}));stores.push({no:cell(r,1),code:String(code).trim(),name:cell(r,4),rf:cell(r,2),as:cell(r,5),am:cell(r,6),kecamatan:cell(r,7),domain:cell(r,8),go:excelDate(cell(r,9)),subclass:cell(r,10),type:cell(r,11),price_type:cell(r,12),target_sales:cell(r,13),target_margin:cell(r,14),target_mg:cell(r,15),competitor_brand:cell(r,16),competitor_name:cell(r,17),competitor_distance:cell(r,18),ytd:{hj:cell(r,107),nett:cell(r,108),struk:cell(r,109),apc:cell(r,110),margin:cell(r,111),mg:cell(r,112)},ket_mg:cell(r,113),ach_target:cell(r,114),focus_ach:cell(r,115),focus_ach_target:cell(r,116),selisih_margin:cell(r,116),margin_rp:cell(r,117),mg_final:cell(r,118),ach_target_margin:cell(r,120),criteria:cell(r,121),spd_type:cell(r,122),priority:cell(r,123),improvement:cell(r,124),segment:cell(r,125),insight:cell(r,126),months:mo});}
  if(!stores.length)throw Error('Tidak ada data toko pada sheet Pertoko mulai baris 8.');const codes=new Set(stores.map(s=>s.code));if(codes.size!==stores.length)throw Error('Ada KDTK duplikat pada sheet Pertoko. Periksa file Excel.');
  const updateText=Object.values(rows).map(r=>Object.values(r).filter(v=>typeof v==='string').join(' ')).join(' ');const m=updateText.match(/UPDATE\s*:\s*([A-Z]+\s+\d{1,2}\s+[A-Z]+\s+\d{4})/i);let update=m?m[1]:(months.at(-1)?.period||'Data terbaru');return {stores,update,months};
