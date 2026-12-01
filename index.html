@@ -177,7 +177,7 @@ button,input,select{font-family:inherit}
 @media(max-width:360px){.kpi.gap-card .gap-bottom-row{gap:7px}.kpi.gap-card .mpd-required{padding:7px}.kpi.gap-card .gap-ach-block .sub{font-size:8px}}
 .upload-panel{border:1px solid #b9d2f5}.upload-body{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px 18px}.upload-heading{font-weight:900;color:var(--navy);font-size:14px}.upload-help{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}.upload-button{display:inline-flex;align-items:center;justify-content:center;background:var(--navy);color:#fff;padding:11px 16px;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap}.upload-button:hover{background:#1056a2}.upload-status{grid-column:1/-1;font-size:11px;color:var(--muted);padding-top:5px}.upload-status.success{color:#087443;font-weight:800}.upload-status.error{color:#b42318;font-weight:800}@media(max-width:650px){.upload-body{grid-template-columns:1fr}.upload-button{width:100%}}
 .chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}.chart{width:100%;height:auto;min-width:640px;display:block;overflow:visible}.chart-point-label{font-size:12px;font-weight:800;fill:#34465d;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.chart-month-label{font-size:12px;font-weight:800;fill:#42536a}@media(max-width:640px){.chart{min-width:690px}.chart-point-label{font-size:12px}.chart-month-label{font-size:12px}}
-</style></head><body><main class="page"><section class="panel upload-panel"><div class="section-title">UPDATE DASHBOARD DARI FILE EXCEL</div><div class="panel-body upload-body"><div><div class="upload-heading">Unggah file monitoring terbaru</div><div class="upload-help">Pilih file Excel terbaru. Dashboard akan membaca sheet <b>Pertoko</b> dan memperbarui seluruh data toko serta tren bulanan.</div></div><label class="upload-button" for="excelUpload">PILIH FILE EXCEL</label><input id="excelUpload" type="file" accept=".xlsx" hidden><div id="uploadStatus" class="upload-status">Belum ada file baru yang diunggah. Menampilkan data bawaan dashboard.</div></div></section>
+</style></head><body><main class="page"><section class="panel upload-panel"><div class="section-title">UPDATE DASHBOARD DARI FILE EXCEL</div><div class="panel-body upload-body"><div><div class="upload-heading">Unggah file monitoring terbaru</div><div class="upload-help">Pilih file Excel terbaru. Dashboard akan membaca sheet <b>Pertoko</b> dan memperbarui seluruh data toko serta tren bulanan.</div></div><label class="upload-button" for="excelUpload">PILIH FILE EXCEL</label><input id="excelUpload" type="file" accept=".xlsx" hidden><div id="uploadStatus" class="upload-status">Versi R3 · Menampilkan data bawaan sebelum update Excel.</div></div></section>
 <header class="topline"><div><div class="eyebrow">Performance Dashboard · Cabang Bekasi</div><h1>Monitoring %MG Per Toko</h1><div class="subtitle">Target, margin, dan tren performance bulanan berdasarkan sheet Pertoko.</div></div><div class="period" id="period"></div></header>
 <section class="hero"><div><div class="kicker">Monitoring Pertoko</div><h2 id="heroName">Pilih toko</h2><p id="heroSub">Masukkan KDTK untuk menampilkan identitas dan performance toko.</p></div><div class="hero-code" id="heroCode">—<small>KODE TOKO</small></div></section>
 <section class="panel"><div class="section-title">PILIH & FILTER TOKO</div><div class="panel-body"><div class="filters">
@@ -213,51 +213,44 @@ async function readExcelSheet(file){
 }
 function excelDate(v){if(v===null||v===undefined||v==='')return '';if(typeof v==='string'&&v.includes('T'))return v;if(typeof v==='number'){const d=new Date(Date.UTC(1899,11,30)+v*86400000);return d.toISOString().slice(0,10)+'T00:00:00';}return String(v)}
 
+function cell(r,c){const v=r?.[c];return v===undefined||v===null||v===''?null:v;}
+
 function parsePertoko(rows) {
+    const cell = (r,c) => r?.[c] === undefined || r?.[c] === null || r?.[c] === "" ? null : r[c];
     const months = [];
     let previousPeriod = null;
-
     for (let i = 0; i < 12; i++) {
         const base = 19 + i * 8;
         const header = rows[5]?.[base];
-
-        if (header == null || header === '') break;
-        if (/YTD|TOTAL|AVG|AVERAGE/i.test(String(header))) break;
-
+        if (header == null || header === '' || /YTD|TOTAL|AVG|AVERAGE/i.test(String(header))) break;
         const d = typeof header === 'number'
             ? new Date(Date.UTC(1899, 11, 30) + header * 86400000)
             : new Date(header);
-
-        if (Number.isNaN(d.getTime())) break;
-
-        const year = d.getUTCFullYear();
-        const month = d.getUTCMonth();
+        if (!Number.isFinite(d.getTime())) break;
+        const year = d.getUTCFullYear(), month = d.getUTCMonth();
+        if (year < 2000 || year > 2100 || month !== i) break;
         const period = year * 12 + month;
-
-        if (previousPeriod !== null &&
-            period !== previousPeriod + 1) break;
-
-        months.push({
-            base,
-            period: monthNames[month] + ' ' + year
-        });
-
+        if (previousPeriod !== null && period !== previousPeriod + 1) break;
+        // A monthly block has at least one store with a valid number of trading days.
+        const maxDays = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        const validDays = Object.entries(rows).some(([rn,r]) => Number(rn)>=8 && /^[A-Z0-9]{3,6}$/i.test(String(cell(r,3)??'')) && Number(cell(r,base+2))>0 && Number(cell(r,base+2))<=maxDays);
+        if (!validDays) break;
+        months.push({base,period:monthNames[month]+' '+year});
         previousPeriod = period;
     }
-
-    if (!months.length) {
-        throw Error('Periode bulanan tidak ditemukan.');
-    }
-const stores=[];for(let rn=8;rn<=10000;rn++){const r=rows[rn];if(!r)continue;const code=cell(r,3);if(code===null||! /^[A-Z0-9]{3,6}$/i.test(String(code).trim()))continue;const mo=months.map(({base,period})=>({period,sales_total:cell(r,base),margin_total:cell(r,base+1),hj:cell(r,base+2),nett:cell(r,base+3),struk:cell(r,base+4),apc:cell(r,base+5),margin:cell(r,base+6),mg:cell(r,base+7)}));stores.push({no:cell(r,1),code:String(code).trim(),name:cell(r,4),rf:cell(r,2),as:cell(r,5),am:cell(r,6),kecamatan:cell(r,7),domain:cell(r,8),go:excelDate(cell(r,9)),subclass:cell(r,10),type:cell(r,11),price_type:cell(r,12),target_sales:cell(r,13),target_margin:cell(r,14),target_mg:cell(r,15),competitor_brand:cell(r,16),competitor_name:cell(r,17),competitor_distance:cell(r,18),ytd:{hj:cell(r,107),nett:cell(r,108),struk:cell(r,109),apc:cell(r,110),margin:cell(r,111),mg:cell(r,112)},ket_mg:cell(r,113),ach_target:cell(r,114),focus_ach:cell(r,115),focus_ach_target:cell(r,116),selisih_margin:cell(r,116),margin_rp:cell(r,117),mg_final:cell(r,118),ach_target_margin:cell(r,120),criteria:cell(r,121),spd_type:cell(r,122),priority:cell(r,123),improvement:cell(r,124),segment:cell(r,125),insight:cell(r,126),months:mo});}
+    if (!months.length) throw Error('Periode bulanan tidak ditemukan. Periksa header bulan pada baris 5.');
+    // The original layout places the six YTD columns immediately after monthly blocks.
+    const ytdBase = 19 + months.length * 8;
+const stores=[];for(let rn=8;rn<=10000;rn++){const r=rows[rn];if(!r)continue;const code=cell(r,3);if(code===null||! /^[A-Z0-9]{3,6}$/i.test(String(code).trim()))continue;const mo=months.map(({base,period})=>({period,sales_total:cell(r,base),margin_total:cell(r,base+1),hj:cell(r,base+2),nett:cell(r,base+3),struk:cell(r,base+4),apc:cell(r,base+5),margin:cell(r,base+6),mg:cell(r,base+7)}));stores.push({no:cell(r,1),code:String(code).trim(),name:cell(r,4),rf:cell(r,2),as:cell(r,5),am:cell(r,6),kecamatan:cell(r,7),domain:cell(r,8),go:excelDate(cell(r,9)),subclass:cell(r,10),type:cell(r,11),price_type:cell(r,12),target_sales:cell(r,13),target_margin:cell(r,14),target_mg:cell(r,15),competitor_brand:cell(r,16),competitor_name:cell(r,17),competitor_distance:cell(r,18),ytd:{hj:cell(r,ytdBase+0),nett:cell(r,ytdBase+1),struk:cell(r,ytdBase+2),apc:cell(r,ytdBase+3),margin:cell(r,ytdBase+4),mg:cell(r,ytdBase+5)},ket_mg:cell(r,ytdBase+6),ach_target:cell(r,ytdBase+7),focus_ach:cell(r,ytdBase+8),focus_ach_target:cell(r,ytdBase+9),selisih_margin:cell(r,ytdBase+9),margin_rp:cell(r,ytdBase+10),mg_final:cell(r,ytdBase+11),ach_target_margin:cell(r,ytdBase+13),criteria:cell(r,ytdBase+14),spd_type:cell(r,ytdBase+15),priority:cell(r,ytdBase+16),improvement:cell(r,ytdBase+17),segment:cell(r,ytdBase+18),insight:cell(r,ytdBase+19),months:mo});}
  if(!stores.length)throw Error('Tidak ada data toko pada sheet Pertoko mulai baris 8.');const codes=new Set(stores.map(s=>s.code));if(codes.size!==stores.length)throw Error('Ada KDTK duplikat pada sheet Pertoko. Periksa file Excel.');
  const updateText=Object.values(rows).map(r=>Object.values(r).filter(v=>typeof v==='string').join(' ')).join(' ');const m=updateText.match(/UPDATE\s*:\s*([A-Z]+\s+\d{1,2}\s+[A-Z]+\s+\d{4})/i);let update=m?m[1]:(months.at(-1)?.period||'Data terbaru');return {stores,update,months};
 }
 function applyExcelData(parsed){DATA.stores=parsed.stores;DATA.update=parsed.update;const last=parsed.months.at(-1);const monthCount=parsed.months.length;const titleMonth=last?.period?.toUpperCase()||'PERIODE TERBARU';const titleMonthId=last?.period||'PERIODE TERBARU';document.querySelectorAll('.section-title').forEach(el=>{if(el.textContent.includes('TARGET & PERFORMANCE'))el.textContent='TARGET & PERFORMANCE '+titleMonth.toUpperCase();if(el.textContent.includes('TREN BULANAN'))el.textContent='TREN BULANAN · '+(parsed.months[0]?.period||'')+'–'+titleMonthId;});const footer=document.querySelector('.footer');if(footer)footer.textContent='Sumber: '+(window.__uploadedExcelName||'File Excel yang diunggah')+' · Sheet Pertoko · Update sumber '+DATA.update+'.';$('period').textContent='UPDATE SUMBER · '+DATA.update.toUpperCase();listStores();const q=$('search').value.trim().toLowerCase();let chosen=DATA.stores.find(s=>String(s.code).toLowerCase()===q)||DATA.stores.find(s=>String(s.name||'').toLowerCase()===q);if(!chosen)chosen=DATA.stores[0];$('search').value=chosen.code;current=chosen.code;render(current);$('uploadStatus').textContent='Berhasil diperbarui · '+DATA.stores.length.toLocaleString('id-ID')+' toko · '+monthCount+' bulan · '+DATA.update;$('uploadStatus').className='upload-status success';}
-async function handleExcelUpload(file){if(!file)return;const status=$('uploadStatus');status.textContent='Membaca file Excel…';status.className='upload-status';try{if(!/\.xlsx?$/i.test(file.name))throw Error('Pilih file Excel berformat .xlsx atau .xls.');if(/\.xls$/i.test(file.name))throw Error('Format .xls lama belum didukung. Simpan ulang file sebagai .xlsx.');const rows=await readExcelSheet(file);const parsed=parsePertoko(rows);window.__uploadedExcelName=file.name;applyExcelData(parsed);}catch(e){status.textContent='Gagal memperbarui: '+(e?.message||e);status.className='upload-status error';}}
+async function handleExcelUpload(file){if(!file)return;const status=$('uploadStatus');status.textContent='Membaca file Excel…';status.className='upload-status';try{if(!/\.xlsx?$/i.test(file.name))throw Error('Pilih file Excel berformat .xlsx atau .xls.');if(/\.xls$/i.test(file.name))throw Error('Format .xls lama belum didukung. Simpan ulang file sebagai .xlsx.');const rows=await readExcelSheet(file);const parsed=parsePertoko(rows);window.__uploadedExcelName=file.name;applyExcelData(parsed);}catch(e){status.textContent='Gagal memperbarui: '+(e?.message||e);status.className='upload-status error';console.error(e);}}
 const dateOnly=v=>{if(!v)return '—';let d=new Date(v);return Number.isNaN(d.getTime())?txt(v):d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'})};
 const n=v=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?null:Number(v), txt=v=>v===null||v===undefined||String(v).trim()===''?'—':String(v), rp=v=>n(v)===null?'—':'Rp '+nf.format(Number(v)), num=v=>n(v)===null?'—':nf.format(Number(v)), pct=v=>n(v)===null?'—':nf2.format(Number(v))+'%', esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function card(label,value,sub=''){const group=String(label).toUpperCase().startsWith('TARGET')?'target-card':'performance-card';return `<div class="kpi ${group}"><div class="label">${esc(label)}</div><div class="value">${value}</div><div class="sub">${esc(sub)}</div></div>`}
-function gapCard(label,value,gapValue,requiredMpd=null){return `<div class="kpi gap-card"><div class="label">${esc(label)}</div><div class="mpd-comparison"><div><div class="mini-caption">REALISASI SAAT INI</div><div class="value">${value}</div></div></div><div class="gap-bottom-row"><div class="gap-ach-block"><div class="gap-caption">TO ACH TARGET · PER HARI</div><div class="gap-value">${gapValue}</div><div class="sub">Selisih antara realisasi harian dan target harian</div></div>${requiredMpd!==null?`<div class="mpd-required"><div class="mini-caption">KEKURANGAN MPD UNTUK ACH TARGET %MG</div><div class="mpd-required-value">${requiredMpd}</div><div class="mini-caption">Dengan asumsi SPD '+periodLabel+' tetap</div></div>`:''}</div></div>`}
+function gapCard(label,value,gapValue,requiredMpd=null){return `<div class="kpi gap-card"><div class="label">${esc(label)}</div><div class="mpd-comparison"><div><div class="mini-caption">REALISASI SAAT INI</div><div class="value">${value}</div></div></div><div class="gap-bottom-row"><div class="gap-ach-block"><div class="gap-caption">TO ACH TARGET · PER HARI</div><div class="gap-value">${gapValue}</div><div class="sub">Selisih antara realisasi harian dan target harian</div></div>${requiredMpd!==null?`<div class="mpd-required"><div class="mini-caption">KEKURANGAN MPD UNTUK ACH TARGET %MG</div><div class="mpd-required-value">${requiredMpd}</div><div class="mini-caption">Dengan asumsi SPD periode ini tetap</div></div>`:''}</div></div>`}
 function mgCard(label,value,sub){return `<div class="kpi mg-highlight"><div class="label">${esc(label)}</div><div class="value">${value}</div><div class="mg-gap-caption">ACHIEVEMENT TO TARGET</div><div class="mg-ach-label">${esc(sub)}</div><div class="sub">Pencapaian realisasi %MG terhadap target %MG</div></div>`}
 function ident(label,value){return `<div class="identity"><div class="label">${esc(label)}</div><div class="value">${esc(txt(value))}</div></div>`}
 function filtered(){let q=$('search').value.trim().toLowerCase();return DATA.stores.filter(s=>!q||String(s.code??'').toLowerCase().includes(q)||String(s.name??'').toLowerCase().includes(q))}
@@ -271,43 +264,36 @@ $('charts').innerHTML=[chartCard('NETT / SPD','Rp · kolom NETT',s.months,'nett'
 $('monthlyRows').innerHTML=s.months.map(m=>`<tr><td>${esc(m.period)}</td><td>${num(m.hj)}</td><td>${rp(m.nett)}</td><td>${num(m.struk)}</td><td>${rp(m.apc)}</td><td>${rp(m.margin)}</td><td>${pct(m.mg)}</td><td>${rp(m.sales_total)}</td><td>${rp(m.margin_total)}</td></tr>`).join('');
 const extra=$('extra');if(extra)extra.innerHTML=[ident('TARGET SALES',rp(s.target_sales)),ident('TARGET MARGIN Rp',rp(s.target_margin)),ident('TARGET %MG',pct(s.target_mg))].join('')}
 $('period').textContent='UPDATE SUMBER · '+DATA.update.toUpperCase();
-let current='';$('search').addEventListener('input',()=>{let q=$('search').value.trim().toLowerCase();listStores();let exact=DATA.stores.find(s=>String(s.code??'').toLowerCase()===q)||DATA.stores.find(s=>String(s.name??'').trim().toLowerCase()===q);if(exact){current=exact.code;render(current);$('count').textContent=`Toko ditemukan: ${exact.name} · KDTK ${exact.code}`}else if(!q){current='';$('heroName').textContent='Pilih toko';$('heroSub').textContent='Masukkan KDTK atau nama toko untuk menampilkan identitas dan performance toko.';$('heroCode').innerHTML='—<small>KODE TOKO</small>';$('identity').innerHTML='';$('kpis').innerHTML='';$('charts').innerHTML='';$('monthlyRows').innerHTML='';$('extra').innerHTML='';}});
+let current='';$('search').addEventListener('input',()=>{let q=$('search').value.trim().toLowerCase();listStores();let exact=DATA.stores.find(s=>String(s.code??'').toLowerCase()===q)||DATA.stores.find(s=>String(s.name??'').trim().toLowerCase()===q);if(exact){current=exact.code;render(current);$('count').textContent=`Toko ditemukan: ${exact.name} · KDTK ${exact.code}`}else if(!q){current='';$('heroName').textContent='Pilih toko';$('heroSub').textContent='Masukkan KDTK atau nama toko untuk menampilkan identitas dan performance toko.';$('heroCode').innerHTML='—<small>KODE TOKO</small>';$('identity').innerHTML='';$('kpis').innerHTML='';$('charts').innerHTML='';$('monthlyRows').innerHTML='';if($('extra'))$('extra').innerHTML='';}});
 $('search').addEventListener('change',()=>{let q=$('search').value.trim().toLowerCase(),exact=DATA.stores.find(s=>String(s.code??'').toLowerCase()===q)||DATA.stores.find(s=>String(s.name??'').trim().toLowerCase()===q);if(exact){$('search').value=exact.code;current=exact.code;render(current);$('count').textContent=`Toko ditemukan: ${exact.name} · KDTK ${exact.code}`}else if(q){$('count').textContent='KDTK atau nama toko tidak ditemukan. Periksa kembali pencarian.'}});listStores();$('excelUpload').addEventListener('change',e=>handleExcelUpload(e.target.files?.[0]));
 
 async function loadExcelOnline() {
     const namaFile = "MONITORING %MG CABANG.xlsx";
     const status = document.getElementById("uploadStatus");
-
+    if (location.protocol === 'file:') {
+        status.textContent = 'Mode lokal: pilih file Excel secara manual. Update otomatis aktif melalui GitHub Pages.';
+        return;
+    }
+    status.textContent = 'Memuat data terbaru... (revisi R3)';
+    status.className = 'upload-status';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
     try {
-        status.textContent = "Memuat data terbaru...";
-
-        const response = await fetch(
-            "./" + encodeURIComponent(namaFile) +
-            "?v=" + Date.now(),
-            { cache: "no-store" }
-        );
-
-        if (!response.ok) {
-            throw Error("HTTP " + response.status);
-        }
-
+        const url = new URL(encodeURIComponent(namaFile), document.baseURI);
+        url.searchParams.set('v', Date.now());
+        const response = await fetch(url, {cache:'no-store',signal:controller.signal});
+        if (!response.ok) throw Error('HTTP '+response.status+' — periksa nama file Excel di GitHub.');
         const buffer = await response.arrayBuffer();
         const bytes = new Uint8Array(buffer);
-
-        if (bytes[0] !== 80 || bytes[1] !== 75) {
-            throw Error("File online bukan XLSX valid.");
-        }
-
-        const file = new File([buffer], namaFile);
-        await handleExcelUpload(file);
-
-    } catch (error) {
-        status.textContent =
-            "Gagal update otomatis: " + error.message;
-        status.className = "upload-status error";
-    }
+        if (bytes[0] !== 80 || bytes[1] !== 75) throw Error('File online bukan XLSX valid.');
+        clearTimeout(timer);
+        await handleExcelUpload(new File([buffer],namaFile,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    } catch(error) {
+        status.textContent = 'Gagal update otomatis: '+(error.name==='AbortError'?'Waktu unduh melebihi 30 detik. Coba refresh.':error.message)+' Data bawaan tetap tersedia.';
+        status.className = 'upload-status error';
+        console.error(error);
+    } finally {clearTimeout(timer);}
 }
-
-window.addEventListener("load", loadExcelOnline);
+window.addEventListener('load',loadExcelOnline,{once:true});
 
 </script></body></html>
