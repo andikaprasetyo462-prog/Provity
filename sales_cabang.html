@@ -31,12 +31,12 @@ window.__xlsxReady = false; window.__xlsxPromise = null;
   const next=()=>{if(window.XLSX){window.__xlsxReady=true;resolve();return;}const src=sources.shift();if(!src){reject(new Error('Library pembaca Excel gagal dimuat. Periksa koneksi internet dan izinkan akses ke jsdelivr.net atau unpkg.com.'));return;}const sc=document.createElement('script');sc.src=src;sc.onload=()=>{if(window.XLSX){window.__xlsxReady=true;resolve();}else next();};sc.onerror=next;document.head.appendChild(sc);};next();
  });
 })();
-</script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</script>
 </head>
 <body>
 <div class="switcher">
  <div class="brand">SALES PERFORMANCE · CABANG BEKASI</div>
- <label class="tab" for="excelUpload" style="background:#e8f0fb;cursor:pointer">⬆ Upload File Excel</label><input id="excelUpload" type="file" accept=".xlsx,.xls" style="display:none"><button class="tab" id="saveDashboard" type="button" disabled="" title="Upload Excel terlebih dahulu">⬇ Simpan Dashboard Terbaru</button><span id="uploadStatus" style="font-size:11px;color:#64748b">Menyiapkan pembaca Excel…</span>
+ <button class="tab" id="refreshData" type="button">↻ Refresh Data Online</button><span id="uploadStatus" style="font-size:11px;color:#64748b">Mengambil data online…</span>
  <div class="tabs">
   <button class="tab active" id="tabToko" type="button">Pilih Toko</button>
   <button class="tab" id="tabCabang" type="button">Cabang Bekasi</button>
@@ -55,26 +55,7 @@ function decodeHtml(data){
  for(let i=0;i<bytes.length;i++) escaped+='%'+bytes[i].toString(16).padStart(2,'0');
  return decodeURIComponent(escaped);
 }
-// Simpan template HTML awal agar hasil Save tetap satu file mandiri.
-const dashboardTemplate = document.documentElement.outerHTML;
-let hasUploadedData = false;
-function saveUpdatedDashboard(){
- if(!hasUploadedData){alert('Upload file Excel terlebih dahulu sebelum menyimpan dashboard.');return;}
- // Data terbaru sudah dikodekan ke dalam variabel tokoData dan cabangData.
- // Ganti hanya payload data pada template; seluruh desain dan fungsi HTML tetap sama.
- let output = dashboardTemplate;
- output = output.replace(/let tokoData='[^']*';/, `let tokoData='${tokoData}';`);
- output = output.replace(/let cabangData='[^']*';/, `let cabangData='${cabangData}';`);
- if(output === dashboardTemplate){alert('Data dashboard belum dapat disisipkan ke file. Silakan coba upload ulang.');return;}
- const blob = new Blob([output], {type:'text/html;charset=utf-8'});
- const url = URL.createObjectURL(blob);
- const a = document.createElement('a');
- a.href = url; a.download = 'DASHBOARD_SALES_BEKASI.html';
- document.body.appendChild(a); a.click(); a.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1500);
- uploadStatus.textContent='Dashboard terbaru berhasil disimpan';
-}
-document.getElementById('saveDashboard').addEventListener('click', saveUpdatedDashboard);
+
 
 function loadMode(mode){
  activeMode=mode;
@@ -92,6 +73,7 @@ document.getElementById('tabToko').addEventListener('click',()=>loadMode('toko')
 document.getElementById('tabCabang').addEventListener('click',()=>loadMode('cabang'));
 
 function excelDate(v){
+ if(v==null||v==='') return null;
  if(v instanceof Date) return new Date(v.getFullYear(),v.getMonth(),v.getDate());
  if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);return new Date(d.y,d.m-1,d.d)}
  const d=new Date(v);return isNaN(d)?null:new Date(d.getFullYear(),d.getMonth(),d.getDate());
@@ -161,12 +143,12 @@ function updateFromWorkbook(wb){
  const rab={values:[avgRab(0),avgRab(1),avgRab(2),avgRab(3)],counts:[0,1,2,3].map(i=>counts(i,'rab')),eligible:stores.length};
  const target={values:[avgTarget(2),avgTarget(3),avgTarget(4),avgTarget(6)],counts:[0,1,2,3].map(i=>counts(i,'target')),eligible:stores.length};
  const tHtml=decodeHtml(tokoData),cHtml=decodeHtml(cabangData);
- const replaceData=(html,data)=>html.replace(/const DATA = \{[\s\S]*?\};/,`const DATA = ${JSON.stringify(data)};`);
+ const replaceData=(html,data)=>html.replace(/const DATA = \{[\s\S]*?\};/,()=>`const DATA = ${JSON.stringify(data).replace(/</g,"\\u003c")};`);
  const td=JSON.parse(JSON.stringify(window.__baseTokoData||{}));
  const cd=JSON.parse(JSON.stringify(window.__baseCabangData||{}));
  td.stores=stores;td.actual=tokoActual;td.dataPeriod=`${period} (data aktual ${days.length?new Date(days[0].date+'T00:00:00').getDate()+'–'+new Date(days[days.length-1].date+'T00:00:00').getDate()+' '+period.toLowerCase():period})`;
  cd.stores=cabangStores;cd.branch=branch;cd.rab=rab;cd.target=target;cd.generated=days.length?new Date(days[days.length-1].date+'T00:00:00').getDate()+' '+period:'';
- const tokoUpdated=replaceData(tHtml,td);
+ const tokoUpdated=replaceData(tHtml,td).replace(/<div class="footer">Sumber:[\s\S]*?<\/div>/,()=>`<div class="footer">Sumber: MASTER TOKO dan ACTUAL. Periode: ${dateRange}. Histori: snapshot awal DATA TREND.</div>`);
  let cabangUpdated=replaceData(cHtml,cd);
  // Perbarui label periode pada halaman Cabang Bekasi juga, bukan hanya isi DATA.
  const rangeLabel=`Actual ${dateRange}`;
@@ -182,12 +164,9 @@ function updateFromWorkbook(wb){
  window.__updatedHtml={toko:tokoUpdated,cabang:cabangUpdated};
  tokoData=btoa(unescape(encodeURIComponent(window.__updatedHtml.toko)));
  cabangData=btoa(unescape(encodeURIComponent(window.__updatedHtml.cabang)));
- hasUploadedData=true;
- const saveBtn=document.getElementById('saveDashboard');saveBtn.disabled=false;saveBtn.title='Unduh satu file HTML yang sudah berisi data terbaru';
- saveBtn.style.background='#e2f0e6';saveBtn.style.borderColor='#9bc9a8';saveBtn.style.color='#176534';
  loadMode(activeMode);
  document.querySelector('.brand').textContent=`SALES PERFORMANCE · CABANG BEKASI · ${period.toUpperCase()}`;
- alert(`Dashboard berhasil diperbarui untuk ${period}. ${stores.length} toko, ${days.length} hari data aktual.`);
+ return `${dateRange} · ${stores.length} toko · ${days.length} hari`;
 }
 // Simpan data dasar untuk mempertahankan histori dan konfigurasi dashboard.
 function readBaseData(){
@@ -198,18 +177,23 @@ function readBaseData(){
 }
 readBaseData();
 const uploadStatus=document.getElementById('uploadStatus');
-window.__xlsxPromise.then(()=>{uploadStatus.textContent='Siap upload Excel';uploadStatus.style.color='#16803c';}).catch(()=>{uploadStatus.textContent='Pembaca Excel belum siap';uploadStatus.style.color='#b45309';});
-document.getElementById('excelUpload').addEventListener('change',async e=>{
- const file=e.target.files&&e.target.files[0];if(!file)return;
+const SOURCE='./sales_cabang.xlsx';
+const refreshBtn=document.getElementById('refreshData');
+let busy=false, loaded=false;
+function status(text,ok=false){uploadStatus.textContent=text;uploadStatus.style.color=ok?'#16803c':'#b45309';}
+async function refreshOnline(){
+ if(busy)return;busy=true;refreshBtn.disabled=true;
  try{
-  uploadStatus.textContent='Membaca file…';uploadStatus.style.color='#1d4ed8';
-  if(!window.XLSX){await window.__xlsxPromise;}
-  const buf=await file.arrayBuffer();
-  const wb=XLSX.read(buf,{type:'array',cellDates:true});
-  updateFromWorkbook(wb);
-  uploadStatus.textContent='Upload berhasil · '+file.name;uploadStatus.style.color='#16803c';
- }catch(err){uploadStatus.textContent='Upload gagal';uploadStatus.style.color='#b45309';alert('Upload gagal: '+(err&&err.message?err.message:String(err)));}
- e.target.value='';
-});
-loadMode('toko');
+  status('Mengambil Excel terbaru…');
+  if(location.protocol==='file:')throw new Error('Buka melalui link hosting, bukan file lokal');
+  const response=await fetch(SOURCE+'?v='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const buf=await response.arrayBuffer();await window.__xlsxPromise;
+  const period=updateFromWorkbook(XLSX.read(buf,{type:'array',cellDates:true}));loaded=true;
+  status('ONLINE · '+period+' · Dimuat '+new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB',true);
+ }catch(err){status((loaded?'DATA TERAKHIR DI SESI INI':'SNAPSHOT AWAL')+' · Gagal sinkron: '+err.message);}
+ finally{busy=false;refreshBtn.disabled=false;}
+}
+refreshBtn.addEventListener('click',refreshOnline);
+loadMode('toko');refreshOnline();
 </script></body></html>
