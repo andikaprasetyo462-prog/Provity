@@ -265,6 +265,8 @@ body.mode-store-view #desktopTable thead tr:first-child th:first-child{top:0;lef
 #masterUploadStatus[data-state="error"]{color:#b33d3d;font-weight:700}
 #masterUploadCard summary:hover{color:#0d9488}
 .waiting-master main > :not(#masterUploadCard){display:none!important}
+@media(max-width:650px){#storeControls{grid-template-columns:1fr!important}}
+#totalSummary.total-summary{display:grid!important} #trendStoreIdentity[hidden]{display:none!important}
 </style></head>
 <body class="waiting-master">
 <header class="topbar"><div class="top-inner">
@@ -300,11 +302,11 @@ body.mode-store-view #desktopTable thead tr:first-child th:first-child{top:0;lef
 <button class="sheet-tab" id="tabAM" role="tab" aria-selected="false" data-mode="am"><span>▤</span> Pilih AM</button>
 <button class="sheet-tab" id="tabDept" role="tab" aria-selected="false" data-mode="dept"><span>▧</span> Pilih Dept</button>
 </nav>
-<section class="search-card mode-controls" id="storeControls">
+<section class="search-card mode-controls" id="storeControls" style="grid-template-columns:minmax(180px,1fr) repeat(2,auto)">
 <div><label class="field-label" for="storeSearch">Cari KDTK atau Nama Toko</label>
-<div class="search-wrap"><input id="storeSearch" class="search-input" type="search" placeholder="Ketik kode toko atau nama toko" autocomplete="off" aria-label="Cari kode toko atau nama toko"><div id="suggestions" class="suggestions"></div></div>
+<div class="search-wrap"><input id="storeSearch" class="search-input" type="search" placeholder="ALL TOKO / kode atau nama toko" autocomplete="off" aria-label="Cari kode toko atau nama toko"><div id="suggestions" class="suggestions"></div></div>
 </div>
-<button id="selectBtn" class="btn" type="button">Tampilkan Performance Toko</button>
+<button id="allStoresBtn" class="btn" type="button" style="background:#0d9488">ALL TOKO</button><button id="selectBtn" class="btn" type="button">Tampilkan Performance Toko</button>
 </section>
 <section class="search-card mode-controls" id="asControls" hidden>
 <div><label class="field-label" for="asSelect">Pilih AS</label><select id="asSelect" class="filter-select"><option value="">Pilih AS</option></select></div>
@@ -368,6 +370,9 @@ const dec=n=>fmt2.format(Number(n)||0);
 const pct=n=>fmt2.format(Number(n)||0)+'%';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let selected=null, activeIndex=-1, filtered=[];
+const ALL_STORE=["__ALL__","","ALL TOKO","","","",[]];
+const storeIsAll=()=>selected===ALL_STORE;
+const kecName=s=>String(s[5]||"Tidak diketahui").trim()||"Tidak diketahui";
 const storeMap=new Map(STORES.map(s=>[String(s[0]).toUpperCase(),s]));
 function metrics(store){
  const rows=DEPTS.map((d,i)=>{
@@ -414,22 +419,22 @@ function trendScopeStoreCodes(){
  if(currentMode==='am'){const v=trendEl('amSelect')?.value||'';return new Set(stores.filter(s=>String(s[4]||'').trim()===v).map(s=>String(s[0])))}
  if(currentMode==='dept'){return new Set(stores.map(s=>String(s[0])))}
  const code=typeof selected!=='undefined'&&selected?String(selected[0]):'';
- return new Set(code?[code]:[]);
+ return new Set(storeIsAll()?stores.map(s=>String(s[0])):code?[code]:[]);
 }
 function trendChartRecords(){
  const codes=trendScopeStoreCodes();
  let rows=TREND_DATA.filter(r=>codes.has(String(r[0])));
  if(currentMode==='dept'){
   const selectedDept=trendEl('deptSelect')?.value||'';
-  if(selectedDept)rows=rows.filter(r=>r[1]===selectedDept);
+  if(selectedDept&&selectedDept!=='ALL')rows=rows.filter(r=>r[1]===selectedDept);
  }
  return rows;
 }
 function trendSelectedRecords(){
  const dept=trendEl('trendDept').value, codes=trendScopeStoreCodes();
  let rows=TREND_DATA.filter(r=>codes.has(String(r[0])));
- if(currentMode==='dept'){const selectedDept=trendEl('deptSelect')?.value||'';if(selectedDept)rows=rows.filter(r=>r[1]===selectedDept)}
- return rows.filter(r=>dept==='ALL'||r[1]===dept);
+ if(currentMode==='dept'){const selectedDept=trendEl('deptSelect')?.value||'';if(selectedDept&&selectedDept!=='ALL')rows=rows.filter(r=>r[1]===selectedDept)}
+ return rows.filter(r=>currentMode==='dept'||dept==='ALL'||r[1]===dept);
 }
 function trendAggregate(records,metric,month){const vals=records.map(r=>r[2][month]).filter(Boolean);if(!vals.length)return null;if(metric===5){let net=0,gm=0;for(const x of vals){net+=x[1]||0;gm+=x[4]||0}return net?gm/net:null}const arr=vals.map(x=>x[metric]);if(metric===6){const a=arr.filter(v=>v!==null&&Number.isFinite(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null}const sum=arr.reduce((s,v)=>s+(Number.isFinite(v)?v:0),0);return sum}
 function trendAggregateDept(records,metric,month,dept){const subset=records.filter(r=>r[1]===dept);return trendAggregate(subset,metric,month)}
@@ -495,7 +500,7 @@ function trendL3mDrawChoices(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',trendL3mSetup,{once:true});else trendL3mSetup();
 
 function trendRender(){if(!STORES.length)return;const metric=+trendEl('trendMetric').value,end=TREND_MONTHS.length-1,records=trendSelectedRecords(),m=TREND_METRICS[metric];const a=trendL3mValue(records,metric,trendL3mBefore),b=trendL3mValue(records,metric,trendL3mLatest),delta=a===null||b===null?null:b-a,growth=a===null||b===null?null:trendPct(b,a);
- const l3mCaption=trendEl('trendL3mPeriodCaption');if(l3mCaption)l3mCaption.textContent='Sebelum: '+trendMonthNames(trendL3mBefore)+' · Terbaru: '+trendMonthNames(trendL3mLatest);trendEl('trendChartTitle').textContent=(currentMode==='dept'?'Tren Kecamatan · ':'Tren Departemen · ')+m.name;const scope=trendEl('trendDept').value==='ALL'?'Semua Departemen':trendEl('trendDept').value;const scopeText=currentMode==='as'?'Cakupan AS: '+(trendEl('asSelect').value||'—'):currentMode==='am'?'Cakupan AM: '+(trendEl('amSelect').value||'—'):currentMode==='dept'?'Departemen: '+(trendEl('deptSelect').value||'—'):'Toko: '+(typeof selected!=='undefined'&&selected?selected[0]+' — '+selected[2]:'Belum dipilih');const desc=trendEl('trendScopeDescription');if(desc)desc.textContent=currentMode==='dept'?scopeText+' · Seluruh kecamatan dibandingkan dengan dua kecamatan pilihan pada departemen terpilih':scopeText+' · All Departemen dibandingkan dengan dua departemen pilihan';
+ const l3mCaption=trendEl('trendL3mPeriodCaption');if(l3mCaption)l3mCaption.textContent='Sebelum: '+trendMonthNames(trendL3mBefore)+' · Terbaru: '+trendMonthNames(trendL3mLatest);trendEl('trendChartTitle').textContent=(currentMode==='dept'?'Tren Kecamatan · ':'Tren Departemen · ')+m.name;document.querySelector('#trendExplorer .trend-table-panel h3').textContent='Rincian per '+(currentMode==='dept'?'Kecamatan':'Departemen');const scope=trendEl('trendDept').value==='ALL'?'Semua Departemen':trendEl('trendDept').value;const scopeText=currentMode==='as'?'Cakupan AS: '+(trendEl('asSelect').value||'—'):currentMode==='am'?'Cakupan AM: '+(trendEl('amSelect').value||'—'):currentMode==='dept'?'Departemen: '+(trendEl('deptSelect').value||'—'):storeIsAll()?'Cakupan: ALL TOKO':'Toko: '+(typeof selected!=='undefined'&&selected?selected[0]+' — '+selected[2]:'Belum dipilih');const desc=trendEl('trendScopeDescription');if(desc)desc.textContent=currentMode==='dept'?scopeText+' · Seluruh kecamatan dibandingkan dengan dua kecamatan pilihan pada departemen terpilih':scopeText+' · All Departemen dibandingkan dengan dua departemen pilihan';
  const trendTitle=document.querySelector('#trendExplorer .trend-head h2'),trendIntro=document.querySelector('#trendExplorer .trend-head p');if(trendTitle)trendTitle.textContent=trendDisplayMode==='kecamatan'?'Trend Sales per Kecamatan':'Trend Sales per Departemen';if(trendIntro)trendIntro.textContent=trendDisplayMode==='kecamatan'?'Bandingkan seluruh kecamatan dengan dua kecamatan pilihan pada departemen yang dipilih.':'Pilih indikator, departemen, dan periode akhir untuk menyesuaikan analisis tren.';
  const deptField=trendEl('trendDept')?.closest('.trend-field');if(deptField)deptField.style.display=trendDisplayMode==='kecamatan'?'none':'';const c1Label=document.querySelector('label[for="trendCompareDept1"]'),c2Label=document.querySelector('label[for="trendCompareDept2"]');if(c1Label)c1Label.textContent=trendDisplayMode==='kecamatan'?'Kecamatan Grafik 2':'Departemen Grafik 2';if(c2Label)c2Label.textContent=trendDisplayMode==='kecamatan'?'Kecamatan Grafik 3':'Departemen Grafik 3';const kpi=(label,period,val,sub,cls='')=>`<div class="trend-kpi ${cls}"><div class="kpi-label">${label}</div><div class="kpi-period">${period}</div><div class="kpi-value">${val}</div><div class="kpi-sub">${sub}</div></div>`;
  trendEl('trendL3mCards').innerHTML=kpi('L3M Sebelum',trendMonthNames(trendL3mBefore),trendFmt(a,metric),trendL3mBefore.length+' bulan dipilih')+kpi('L3M Terbaru',trendMonthNames(trendL3mLatest),trendFmt(b,metric),trendL3mLatest.length+' bulan dipilih')+kpi('Perubahan L3M','Terbaru vs sebelumnya',trendSigned(delta,metric),growth===null?'Perubahan: —':(metric===5||metric===6?'Perubahan: ':'Growth: ')+(metric===5||metric===6?(delta>0?'+':'')+(delta*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+' pp':(growth>0?'+':'')+(growth*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+'%'),delta===null?'':delta>=0?'delta up':'delta down');
@@ -525,7 +530,8 @@ function trendDrawChart(records,metric,end){
   trendDrawSeries(series,metric,end,false,'Kecamatan');
   return;
  }
- const d1=trendEl('trendCompareDept1').value,d2=trendEl('trendCompareDept2').value;
+ const d1el=trendEl('trendCompareDept1'),d2el=trendEl('trendCompareDept2');for(const [i,el] of [d1el,d2el].entries()){if(el.options.length!==DEPTS.length+1||[...el.options].slice(1).some((o,j)=>o.value!==DEPTS[j])){const old=el.value;el.innerHTML='<option value="__OFF__">Tidak Aktif</option>'+DEPTS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');el.value=old==='__OFF__'?old:DEPTS.includes(old)?old:DEPTS[i]||'__OFF__';}}
+ const d1=d1el.value,d2=d2el.value;
  const singleAxis=(metric===5||metric===6);
  const series=[{name:'All Departemen',records:records,color:'#1687c9',axis:'left'}];
  if(d1!=='__OFF__')series.push({name:d1,records:records.filter(r=>r[1]===d1),color:'#0d9488',axis:singleAxis?'left':'right'});
@@ -555,7 +561,7 @@ function trendDrawChart(records,metric,end){
   if(pts.length&&pts[0].y<minLabelY){const shift=minLabelY-pts[0].y;pts.forEach(p=>p.y+=shift);}
   pts.forEach(p=>{p.y=Math.max(minLabelY,Math.min(maxLabelY,p.y));labelYBySeries[p.si][i]=p.y;});
  }
- let grid='';for(let i=0;i<5;i++){const f=i/4,yl=T+f*(H-T-B),vl=hiL*(1-f),vr=hiR*(1-f);grid+=`<line x1="${L}" y1="${yl}" x2="${W-R}" y2="${yl}" stroke="#e8eef4"/><text x="${L-12}" y="${yl+4}" font-size="11" text-anchor="end" fill="#1687c9">${trendAxis(vl,metric)}</text>`;if(!singleAxis)grid+=`<text x="${W-R+12}" y="${yl+4}" font-size="11" text-anchor="start" fill="#0d9488">${trendAxis(vr,metric)}</text>`;}
+ let grid='';for(let i=0;i<5;i++){const f=i/4,yl=T+f*(H-T-B),vl=hiL-(hiL-loL)*f,vr=hiR-(hiR-loR)*f;grid+=`<line x1="${L}" y1="${yl}" x2="${W-R}" y2="${yl}" stroke="#e8eef4"/><text x="${L-12}" y="${yl+4}" font-size="11" text-anchor="end" fill="#1687c9">${trendAxis(vl,metric)}</text>`;if(!singleAxis)grid+=`<text x="${W-R+12}" y="${yl+4}" font-size="11" text-anchor="start" fill="#0d9488">${trendAxis(vr,metric)}</text>`;}
  let lines='',legend='';
  valsBySeries.forEach((vals,si)=>{const st=series[si],yy=singleAxis||si===0?yL:yR;let seg=[];vals.forEach((v,i)=>{if(v===null||!Number.isFinite(v)){if(seg.length){lines+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${st.color}" stroke-width="${si===0?3.5:2.7}" stroke-linejoin="round" stroke-linecap="round"/>`;seg=[];}return;}seg.push(`${x(i)},${yy(v)}`);const py=yy(v),txt=trendFmt(v,metric),baseY=labelYBySeries[si][i]??py;
  const labelY=Math.max(T+14,Math.min(H-B-8,baseY));
@@ -587,9 +593,9 @@ function trendDrawSeries(series,metric,end,forceSingle=false,dimension='Departem
   const mx=Math.max(0,...a.filter(v=>Number.isFinite(v)));
   if(metric===5||metric===6){
    // %MG dan %KTR: batas atas 110% dari nilai tertinggi yang sedang ditampilkan.
-   return [0,mx>0?mx*1.10:1];
+   return [Math.min(0,...a),mx>0?mx*1.10:1];
   }
-  return [0,niceMax(a)];
+  return [Math.min(0,...a),niceMax(a)];
  };
  const [loL,hiL]=bounds(allVals),[loR,hiR]=bounds(otherVals);
  const x=i=>L+i*(W-L-R)/Math.max(end,1),yL=v=>T+(hiL-v)*(H-T-B)/(hiL-loL),yR=v=>T+(hiR-v)*(H-T-B)/(hiR-loR);
@@ -612,20 +618,23 @@ function trendAxis(v,metric){if(TREND_METRICS[metric].fmt==='pct')return (v*100)
 let trendSort={key:'delta',dir:'desc'};
 function trendDrawTable(records,metric,end){
  const beforeMonths=trendL3mBefore,latestMonths=trendL3mLatest;
- const depts=trendEl('trendDept').value==='ALL'?DEPTS:[trendEl('trendDept').value];
- const rows=depts.map(d=>{const rs=records.filter(r=>r[1]===d),monthly=Array.from({length:TREND_MONTHS.length},(_,i)=>trendAggregate(rs,metric,i)),a=trendL3mValue(rs,metric,beforeMonths),b=trendL3mValue(rs,metric,latestMonths),delta=a===null||b===null?null:b-a,g=a===null||b===null?null:trendPct(b,a);return {d,monthly,a,b,delta,g}});
+ const isKec=trendDisplayMode==='kecamatan', meta=new Map(STORES.map(s=>[String(s[0]),kecName(s)]));
+ const groups=new Map(); for(const r of records){const key=isKec?(meta.get(String(r[0]))||'Tidak diketahui'):r[1];if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}
+ const depts=isKec?[...groups.keys()]:trendEl('trendDept').value==='ALL'?DEPTS:[trendEl('trendDept').value];
+ const rows=depts.map(d=>{const rs=groups.get(d)||[],monthly=Array.from({length:TREND_MONTHS.length},(_,i)=>trendAggregate(rs,metric,i)),a=trendL3mValue(rs,metric,beforeMonths),b=trendL3mValue(rs,metric,latestMonths),delta=a===null||b===null?null:b-a,g=a===null||b===null?null:trendPct(b,a);return {d,monthly,a,b,delta,g}});
  const get=(r,k)=>k==='d'?r.d:k==='a'?r.a:k==='b'?r.b:k==='delta'?r.delta:k==='g'?r.g:r.monthly[+k.slice(1)];
  rows.sort((x,y)=>{const a=get(x,trendSort.key),b=get(y,trendSort.key);let c=(typeof a==='string'?String(a).localeCompare(String(b),'id'):(a??-Infinity)-(b??-Infinity));return trendSort.dir==='asc'?c:-c});
+ const identityBtn=trendEl('trendDeptGroupHead').querySelector('[data-sort]');if(identityBtn)identityBtn.textContent=(isKec?'Kecamatan':'Departemen')+' ↕';
  const headers=[...TREND_MONTHS.map((m,i)=>['m'+i,m,i]),['a','L3M Sebelum',-1],['b','L3M Terbaru',-1],['delta','Selisih',-1],['g','Growth',-1]];
  const arrow=k=>trendSort.key===k?(trendSort.dir==='asc'?' ▲':' ▼'):' ↕';
- trendEl('trendDeptHead').innerHTML=headers.map(([k,label,idx])=>{const group=idx>=0?(idx<=10?'hist-col':idx<=11?'l3m-col':'ou-col'):(idx===-1?'l3m-col':'ou-col');const start=(idx===0||k==='a'||k==='delta')?' group-start':'';return `<th class="${group}${start}${idx===9?' month-oct':''}"><button type="button" class="trend-sort-btn" data-sort="${k}" style="border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 2px;white-space:nowrap">${label}${arrow(k)}</button></th>`}).join('');
- trendEl('trendDeptRows').innerHTML=rows.map(r=>`<tr><td>${esc(r.d)}</td>${r.monthly.map((v,i)=>`<td class="hist-col${i===0?' group-start':''}">${trendFmt(v,metric)}</td>`).join('')}<td class="l3m-col group-start">${trendFmt(r.a,metric)}</td><td class="l3m-col">${trendFmt(r.b,metric)}</td><td class="ou-col group-start ${r.delta===null?'muted':r.delta>=0?'positive':'negative'}">${trendSigned(r.delta,metric)}</td><td class="ou-col ${r.g===null?'muted':r.g>=0?'positive':'negative'}">${r.g===null?'—':(metric===5||metric===6?(r.delta>0?'+':'')+(r.delta*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+' pp':(r.g>0?'+':'')+(r.g*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+'%')}</td></tr>`).join('')||`<tr><td colspan="16">Tidak ada data.</td></tr>`;
+ trendEl('trendDeptHead').innerHTML=headers.map(([k,label,idx])=>{const group=idx>=0?'hist-col':(k==='a'||k==='b'?'l3m-col':'ou-col');const start=(idx===0||k==='a'||k==='delta')?' group-start':'';return `<th class="${group}${start}${idx===9?' month-oct':''}"><button type="button" class="trend-sort-btn" data-sort="${k}" style="border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 2px;white-space:nowrap">${label}${arrow(k)}</button></th>`}).join('');
+ trendEl('trendDeptRows').innerHTML=rows.map(r=>`<tr><td>${esc(r.d)}</td>${r.monthly.map((v,i)=>`<td class="hist-col${i===0?' group-start':''}">${trendFmt(v,metric)}</td>`).join('')}<td class="l3m-col group-start">${trendFmt(r.a,metric)}</td><td class="l3m-col">${trendFmt(r.b,metric)}</td><td class="ou-col group-start ${r.delta===null?'muted':r.delta>=0?'positive':'negative'}">${trendSigned(r.delta,metric)}</td><td class="ou-col ${r.g===null?'muted':r.g>=0?'positive':'negative'}">${r.g===null?'—':(metric===5||metric===6?(r.delta>0?'+':'')+(r.delta*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+' pp':(r.g>0?'+':'')+(r.g*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+'%')}</td></tr>`).join('')||`<tr><td colspan="${TREND_MONTHS.length+5}">Tidak ada data.</td></tr>`;
  const totalMonthly=TREND_MONTHS.map((_,i)=>trendAggregate(records,metric,i));
  const totalA=trendL3mValue(records,metric,beforeMonths),totalB=trendL3mValue(records,metric,latestMonths);
  const totalDelta=totalA===null||totalB===null?null:totalB-totalA,totalGrowth=totalA===null||totalB===null?null:trendPct(totalB,totalA);
  let foot=`<tr><td>GRAND TOTAL</td>${totalMonthly.map((v,i)=>`<td class="hist-col${i===0?' group-start':''}">${trendFmt(v,metric)}</td>`).join('')}<td class="l3m-col group-start">${trendFmt(totalA,metric)}</td><td class="l3m-col">${trendFmt(totalB,metric)}</td><td class="ou-col group-start ${totalDelta===null?'muted':totalDelta>=0?'positive':'negative'}">${trendSigned(totalDelta,metric)}</td><td class="ou-col ${totalGrowth===null?'muted':totalGrowth>=0?'positive':'negative'}">${totalGrowth===null?'—':(metric===5||metric===6?(totalDelta>0?'+':'')+(totalDelta*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+' pp':(totalGrowth>0?'+':'')+(totalGrowth*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+'%')}</td></tr>`;
  let footEl=trendEl('trendDeptFoot');if(!footEl){const t=trendEl('trendDeptRows').closest('table');footEl=document.createElement('tfoot');footEl.id='trendDeptFoot';t.appendChild(footEl)}footEl.innerHTML=foot;
- document.querySelectorAll('#trendDeptHead [data-sort],#trendDeptGroupHead [data-sort]').forEach(btn=>btn.addEventListener('click',()=>{const k=btn.dataset.sort;if(trendSort.key===k)trendSort.dir=trendSort.dir==='asc'?'desc':'asc';else{trendSort.key=k;trendSort.dir=k==='d'?'asc':'desc'}trendDrawTable(records,metric,end)}));
+ document.querySelectorAll('#trendDeptHead [data-sort],#trendDeptGroupHead [data-sort]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.sort;if(trendSort.key===k)trendSort.dir=trendSort.dir==='asc'?'desc':'asc';else{trendSort.key=k;trendSort.dir=k==='d'?'asc':'desc'}trendDrawTable(records,metric,end)});
 }
 trendInitFilters();trendRender();
 
@@ -662,7 +671,7 @@ function renderGrowthPanels(m){
 function cellClass(n){return n<0?'negative':n>0?'positive':'muted'}
 let detailSort={key:'spd',dir:'desc'};
 let detailOUFilter='ALL';
-const ouFilterEl=document.getElementById('detailOUFilter');if(ouFilterEl)ouFilterEl.addEventListener('change',()=>{detailOUFilter=ouFilterEl.value;const active=window.__lastDeptMetrics;if(active)renderTable(active);});
+const ouFilterEl=document.getElementById('detailOUFilter');if(ouFilterEl)ouFilterEl.addEventListener('change',()=>{detailOUFilter=ouFilterEl.value;const active=window.__lastDeptMetrics;if(active){renderTable(active,window.__lastDeptLabel);renderMobile(active,window.__lastDeptLabel);}});
 const DETAIL_MONTH_LABELS=['Januari 2026','Februari 2026','Maret 2026','April 2026','Mei 2026','Juni 2026','Juli 2026','Agustus 2026','September 2026','Oktober 2026','November 2026'];
 const DETAIL_MONTH_SHORT=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov'];
 let detailMonthA=9, detailMonthB=10;
@@ -674,18 +683,33 @@ function detailMetricForMonth(store,monthIndex){
  const total=[0,0,0,0,0,0,100];for(let k=0;k<5;k++)total[k]=rows.reduce((a,r)=>a+r.v[k],0);total[5]=total[1]?total[4]/total[1]*100:0;
  const hj=rows.length?Math.max(0,...rows.map(r=>r.hj)):0;return {rows,total,hj};
 }
-function detailMonthSelectInit(){const a=document.getElementById('detailMonthA'),b=document.getElementById('detailMonthB');if(!a||!b)return;const opts=DETAIL_MONTH_LABELS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');a.innerHTML=opts;b.innerHTML=opts;a.value=String(detailMonthA);b.value=String(detailMonthB);a.addEventListener('change',()=>{detailMonthA=Number(a.value);if(detailMonthA===detailMonthB){detailMonthA=Math.max(0,detailMonthB-1);a.value=String(detailMonthA)}refreshSelectedStoreDetail()});b.addEventListener('change',()=>{detailMonthB=Number(b.value);if(detailMonthA===detailMonthB){detailMonthB=Math.min(DETAIL_MONTH_LABELS.length-1,detailMonthA+1);b.value=String(detailMonthB)}refreshSelectedStoreDetail()});}
-function refreshSelectedStoreDetail(){if(currentMode!=='store'||!selected)return;const cap=document.getElementById('detailOUCaption');if(cap)cap.textContent=`O/U = ${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]}`;const ma=detailMetricForMonth(selected,detailMonthA),mb=detailMetricForMonth(selected,detailMonthB);const m={rows:ma.rows.map((r,i)=>({d:r.d,s:r.v,o:mb.rows[i].v,hjS:r.hj,hjO:mb.rows[i].hj})),total:{d:'TOTAL PERTOKO',s:ma.total,o:mb.total}};m.rows.forEach(r=>r.u=[r.o[3]-r.s[3],r.o[5]-r.s[5],r.o[6]-r.s[6]]);m.total.u=[m.total.o[3]-m.total.s[3],m.total.o[5]-m.total.s[5],m.total.o[6]-m.total.s[6]];renderGrowthPanels(m);renderTable(m);renderMobile(m);}
+function detailMonthSelectInit(){const a=document.getElementById('detailMonthA'),b=document.getElementById('detailMonthB');if(!a||!b)return;const opts=DETAIL_MONTH_LABELS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');a.innerHTML=opts;b.innerHTML=opts;a.value=String(detailMonthA);b.value=String(detailMonthB);a.addEventListener('change',()=>{detailMonthA=Number(a.value);if(detailMonthA===detailMonthB){detailMonthB=detailMonthA===DETAIL_MONTH_LABELS.length-1?detailMonthA-1:detailMonthA+1;b.value=String(detailMonthB)}refreshSelectedStoreDetail()});b.addEventListener('change',()=>{detailMonthB=Number(b.value);if(detailMonthA===detailMonthB){detailMonthA=detailMonthB===0?1:detailMonthB-1;a.value=String(detailMonthA)}refreshSelectedStoreDetail()});}
+function detailForScope(stores,deptName=null){
+ const codes=new Set(stores.map(s=>String(s[0]))),meta=new Map(stores.map(s=>[String(s[0]),kecName(s)])),groups=new Map();
+ if(deptName===null)DEPTS.forEach(d=>groups.set(d,{d,s:Array(7).fill(0),o:Array(7).fill(0),hjS:0,hjO:0}));
+ for(const rec of TREND_DATA){if(!codes.has(String(rec[0]))||(deptName!==null&&deptName!=='ALL'&&rec[1]!==deptName))continue;
+ const key=deptName===null?rec[1]:meta.get(String(rec[0]));if(!groups.has(key))groups.set(key,{d:key,s:Array(7).fill(0),o:Array(7).fill(0),hjS:0,hjO:0});const r=groups.get(key);
+ for(const [side,idx,hj] of [['s',detailMonthA,'hjS'],['o',detailMonthB,'hjO']]){const v=rec[2][idx];if(!v)continue;for(let k=0;k<5;k++)r[side][k]+=Number(v[k]||0);r[hj]=Math.max(r[hj],Number(v[7]||0));}}
+ const rows=[...groups.values()],total={d:'GRAND TOTAL',s:Array(7).fill(0),o:Array(7).fill(0)};
+ for(const side of ['s','o']){for(const r of rows)for(let k=0;k<5;k++)total[side][k]+=r[side][k];for(const r of rows){r[side][5]=r[side][1]?r[side][4]/r[side][1]*100:0;r[side][6]=total[side][1]?r[side][1]/total[side][1]*100:0;}total[side][5]=total[side][1]?total[side][4]/total[side][1]*100:0;total[side][6]=total[side][1]?100:0;}
+ for(const r of [...rows,total])r.u=[3,5,6].map(k=>r.o[k]-r.s[k]);return {rows,total};
+}
+function renderScopeDetail(m,label='Departemen'){
+ $('detailOUCaption').textContent=`O/U = ${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]}`;
+ document.querySelector('#desktopTable').closest('.panel').querySelector('h2').textContent='Detail Performance per '+label;
+ renderTotalSummary(m);renderGrowthPanels(m);renderTable(m,label);renderMobile(m,label);
+}
+function refreshSelectedStoreDetail(){if(!STORES.length)return;if(currentMode==='dept'){renderDeptKecamatan($('deptSelect').value||'ALL');return;}if(currentMode==='as'||currentMode==='am'){renderAggregate(currentMode,$(currentMode+'Select').value);return;}if(!selected)return;renderScopeDetail(detailForScope(storeIsAll()?STORES:[selected]));$('totalSummary').querySelector('.summary-label strong').textContent=storeIsAll()?'Total Performance ALL TOKO':'Total Performance Toko';}
 detailMonthSelectInit();
 function renderTable(m, label='Departemen'){
- window.__lastDeptMetrics=m;
+ window.__lastDeptMetrics=m;window.__lastDeptLabel=label;
  const cols=[1,2,3,5,6];
  const heads=['Sales Net','SPD Qty','SPD Net','%MG','%KTR'];
  const fmt=(n,i)=>i===1?qty(n):(i===3||i===4)?pct(n):money(n);
  const val=(r,month,col,i)=>fmt(r[month][col],i);
  const delta=(r,col)=>r.o[col]-r.s[col];
  const signed=(n,i)=>{const sign=n>0?'+':n<0?'−':'';return sign+fmt(Math.abs(n),i)};
- const sortVal=r=>detailSort.key==='dept'?r.d:detailSort.key==='sales'?r.o[1]:detailSort.key==='qty'?r.o[2]:detailSort.key==='spd'?r.o[3]:detailSort.key==='mg'?r.o[5]:detailSort.key==='ktr'?r.o[6]:detailSort.key==='ou-spd'?r.o[3]-r.s[3]:detailSort.key==='ou-mg'?r.o[5]-r.s[5]:detailSort.key==='ou-ktr'?r.o[6]-r.s[6]:r.o[6];
+ const sortVal=r=>detailSort.key.startsWith('s-')?r.s[({sales:1,qty:2,spd:3,mg:5,ktr:6})[detailSort.key.slice(2)]]:detailSort.key==='dept'?r.d:detailSort.key==='sales'?r.o[1]:detailSort.key==='qty'?r.o[2]:detailSort.key==='spd'?r.o[3]:detailSort.key==='mg'?r.o[5]:detailSort.key==='ktr'?r.o[6]:detailSort.key==='ou-spd'?r.o[3]-r.s[3]:detailSort.key==='ou-mg'?r.o[5]-r.s[5]:detailSort.key==='ou-ktr'?r.o[6]-r.s[6]:r.o[6];
  const filtered=m.rows.filter(r=>{const n=r.o[3]-r.s[3];return detailOUFilter==='ALL'||(detailOUFilter==='OVER'&&n>0)||(detailOUFilter==='UNDER'&&n<0)||(detailOUFilter==='FLAT'&&n===0)});
  const sorted=[...filtered].sort((a,b)=>{const x=sortVal(a),y=sortVal(b);const c=detailSort.key==='dept'?String(x).localeCompare(String(y),'id'):(Number(x)||0)-(Number(y)||0);return detailSort.dir==='asc'?c:-c});
  let h='<table><colgroup><col style="width:220px">';
@@ -693,7 +717,7 @@ function renderTable(m, label='Departemen'){
  h+='<col style="width:100px"><col style="width:48px"><col style="width:84px"><col style="width:50px"><col style="width:50px">';
  h+='<col style="width:90px"><col style="width:52px"><col style="width:52px"></colgroup><thead><tr>';
  h+=`<th rowspan="2"><button type="button" data-detail-sort="dept">${esc(label)} ↕</button></th><th colspan="5" class="sep-group">Performance ${DETAIL_MONTH_LABELS[detailMonthA]}<span class="detail-month-hj">HJ ${Math.round(Math.max(0,...m.rows.map(r=>Number(r.hjS||0))))} Hari</span></th><th colspan="5" class="oct-group">Performance ${DETAIL_MONTH_LABELS[detailMonthB]}<span class="detail-month-hj">HJ ${Math.round(Math.max(0,...m.rows.map(r=>Number(r.hjO||0))))} Hari</span></th><th colspan="3" class="ou-group">Over / Under (${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]})</th></tr><tr>`;
- heads.forEach((x,i)=>{const k=['sales','qty','spd','mg','ktr'][i];h+=`<th class="${i===0?'sep-start':''}"><button type="button" data-detail-sort="${k}">${x} ↕</button></th>`});
+ heads.forEach((x,i)=>{const k=['sales','qty','spd','mg','ktr'][i];h+=`<th class="${i===0?'sep-start':''}"><button type="button" data-detail-sort="s-${k}">${x} ↕</button></th>`});
  heads.forEach((x,i)=>{const k=['sales','qty','spd','mg','ktr'][i];h+=`<th class="${i===0?'oct-start':''}"><button type="button" data-detail-sort="${k}">${x} ↕</button></th>`});
  ['SPD Net','%MG','%KTR'].forEach((x,i)=>{const k=['spd','mg','ktr'][i];h+=`<th class="${i===0?'ou-start':''}"><button type="button" data-detail-sort="ou-${k}">${x} ↕</button></th>`});
  h+='</tr></thead><tbody>';
@@ -711,7 +735,7 @@ function renderTable(m, label='Departemen'){
  [3,5,6].forEach((col,i)=>{const n=col===6?0:delta(r,col);const idx=i+2;h+=`<td class="${cellClass(n)}">${signed(n,idx)}</td>`});
  h+='</tr></tbody></table>';
  $('desktopTable').innerHTML=h;
- $('desktopTable').querySelectorAll('[data-detail-sort]').forEach(btn=>btn.addEventListener('click',()=>{const k=btn.dataset.detailSort;if(detailSort.key===k)detailSort.dir=detailSort.dir==='asc'?'desc':'asc';else{detailSort.key=k;detailSort.dir=k==='dept'?'asc':'desc'}renderTable(m,label)}));
+ $('desktopTable').querySelectorAll('[data-detail-sort]').forEach(btn=>btn.addEventListener('click',()=>{const k=btn.dataset.detailSort;if(detailSort.key===k)detailSort.dir=detailSort.dir==='asc'?'desc':'asc';else{detailSort.key=k;detailSort.dir=k==='dept'?'asc':'desc'}renderTable(m,label);renderMobile(m,label)}));
 }
 function renderMobile(m, label='Departemen'){
  const cols=[1,2,3,5,6], names=['Sales Net','SPD Qty','SPD Net','%MG','%KTR'];
@@ -719,16 +743,17 @@ function renderMobile(m, label='Departemen'){
  const card=(r,isTotal=false)=>{
   const one=(title,arr)=>`<div class="month-block"><div class="month-title">${title}</div><div class="metrics-grid">${cols.map((col,i)=>`<div class="metric"><span>${names[i]}</span><b>${fmt(arr[col],i)}</b></div>`).join('')}</div></div>`;
   const ouCols=[3,5,6],ouNames=['SPD Net','%MG','%KTR'];const delta=ouCols.map((col,i)=>{const n=r.o[col]-r.s[col],idx=i+2,sign=n>0?'+':n<0?'−':'';return `<span>${ouNames[i]}: <b class="${cellClass(n)}">${sign}${fmt(Math.abs(n),idx)}</b></span>`}).join('');
-  return `<article class="dept-card" ${isTotal?'style="border:2px solid #9ec4dc"':''}><div class="dept-card-head">${esc(r.d)}${isTotal?' · Ringkasan':''}</div>${one(DETAIL_MONTH_LABELS[detailMonthA],r.s)}${one(DETAIL_MONTH_LABELS[detailMonthB],r.o)}<div class="ou-line"><div class="month-title">Over / Under (Okt − Sep)</div><div class="ou-values">${delta}</div></div></article>`;
+  return `<article class="dept-card" ${isTotal?'style="border:2px solid #9ec4dc"':''}><div class="dept-card-head">${esc(r.d)}${isTotal?' · Ringkasan':''}</div>${one(DETAIL_MONTH_LABELS[detailMonthA],r.s)}${one(DETAIL_MONTH_LABELS[detailMonthB],r.o)}<div class="ou-line"><div class="month-title">Over / Under (${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]})</div><div class="ou-values">${delta}</div></div></article>`;
  };
- const sorted=[...m.rows].sort((a,b)=>(b.o[3]-b.s[3])-(a.o[3]-a.s[3]));
- $('mobileList').innerHTML=sorted.map(r=>card(r)).join('');
+ const sorted=m.rows.filter(r=>{const n=r.o[3]-r.s[3];return detailOUFilter==='ALL'||(detailOUFilter==='OVER'&&n>0)||(detailOUFilter==='UNDER'&&n<0)||(detailOUFilter==='FLAT'&&n===0)}).sort((a,b)=>(b.o[3]-b.s[3])-(a.o[3]-a.s[3]));
+ $('mobileList').innerHTML=sorted.map(r=>card(r)).join('')+card(m.total,true);
 }
 function selectStore(store){
  if(!store)return;
  currentMode='store';document.body.classList.add('mode-store-view');trendDisplayMode='department';selected=store;
  $('storeSearch').value=store[0]+' — '+store[2];
  $('suggestions').style.display='none';
+ if(storeIsAll()){ $('storeSearch').value='ALL TOKO';$('profile').innerHTML=`<div class="profile-title"><div class="store-icon">A</div><div><div class="store-name">ALL TOKO</div><div class="store-code">Performance gabungan Cabang Bekasi</div></div></div><div class="meta"><span class="chip">Jumlah Toko: <b>${STORES.length}</b></span></div>`;$('trendStoreIdentity').hidden=true;refreshSelectedStoreDetail();trendRender();return;}
  const m=metrics(store);
  $('profile').innerHTML=`<div class="profile-title"><div class="store-icon">T</div><div><div class="store-name">${esc(store[2])}</div><div class="store-code">KDTK <b>${esc(store[0])}</b>${store[1]?' · KDTK Lama '+esc(store[1]):''}</div></div></div><div class="meta"><span class="chip">Kecamatan: <b>${esc(store[5]||'-')}</b></span><span class="chip">AS: <b>${esc(store[3]||'-')}</b></span><span class="chip">AM: <b>${esc(store[4]||'-')}</b></span></div>`;
  renderTotalSummary(m);renderGrowthPanels(m);const identity=document.getElementById('trendStoreIdentity');if(identity){identity.hidden=false;identity.innerHTML=`<span class="identity-item">Kode Toko<b>${esc(store[0])}</b></span><span class="identity-item">Nama Toko<b>${esc(store[2])}</b></span><span class="identity-item">AM<b>${esc(store[4]||'-')}</b></span><span class="identity-item">AS<b>${esc(store[3]||'-')}</b></span>`;}refreshSelectedStoreDetail();trendRender();
@@ -749,9 +774,9 @@ function renderAggregate(mode,value){
  trendDisplayMode='department';
  let stores=mode==='as'?STORES.filter(s=>String(s[3]||'')===value):STORES.filter(s=>String(s[4]||'')===value);
  if(!stores.length)return;currentMode=mode;
- const m=aggregateMetrics(stores);
+ const m=detailForScope(stores);$('trendStoreIdentity').hidden=true;
  $('profile').innerHTML=`<div class="profile-title"><div class="store-icon">${mode.toUpperCase()}</div><div><div class="store-name">${esc(value)}</div><div class="store-code">Ringkasan gabungan ${stores.length} toko · Level ${mode.toUpperCase()}</div></div></div><div class="meta"><span class="chip">Jumlah Toko: <b>${fmtInt.format(stores.length)}</b></span>${mode==='as'?`<span class="chip">AM: <b>${esc(stores[0][4]||'-')}</b></span>`:''}</div>`;
- renderTotalSummary(m);renderGrowthPanels(m);renderTable(m);renderMobile(m);trendRender();
+ renderScopeDetail(m);trendRender();
 }
 function aggregateByKecamatan(deptName){
  const deptIndex=DEPTS.indexOf(deptName); if(deptIndex<0)return null;
@@ -773,10 +798,10 @@ function aggregateByKecamatan(deptName){
 function renderDeptKecamatan(deptName){
  if(!deptName)return;
  currentMode='dept';trendDisplayMode='kecamatan';
- if(trendEl('trendDept'))trendEl('trendDept').value=deptName;
- const m=aggregateByKecamatan(deptName);if(!m)return;
+ if(trendEl('trendDept'))trendEl('trendDept').value='ALL';$('trendStoreIdentity').hidden=true;
+ const m=detailForScope(STORES,deptName);if(!m)return;
  $('profile').innerHTML=`<div class="profile-title"><div class="store-icon">D</div><div><div class="store-name">${esc(deptName)}</div><div class="store-code">Performance departemen berdasarkan kecamatan · ${m.rows.length} kecamatan</div></div></div><div class="meta"><span class="chip">Departemen: <b>${esc(deptName)}</b></span><span class="chip">Cakupan: <b>${fmtInt.format(STORES.length)} toko</b></span></div>`;
- renderTotalSummary(m);renderGrowthPanels(m);renderTable(m,'Kecamatan');renderMobile(m,'Kecamatan');
+ renderScopeDetail(m,'Kecamatan');
  $('totalSummary').querySelector('.summary-label strong').textContent='Total Performance Departemen';trendRender();
 }
 function fillScopeOptions(){
@@ -785,33 +810,34 @@ function fillScopeOptions(){
  const amValues=[...new Set(STORES.map(s=>String(s[4]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  asSel.innerHTML='<option value="">Pilih AS</option>'+asValues.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
  amSel.innerHTML='<option value="">Pilih AM</option>'+amValues.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
- deptSel.innerHTML='<option value="">Pilih Departemen</option>'+[...DEPTS].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+ deptSel.innerHTML='<option value="ALL">ALL DEPARTEMEN</option>'+[...DEPTS].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
 }
 function setMode(mode){
  currentMode=mode;document.body.classList.toggle('mode-store-view',mode==='store');trendDisplayMode=(mode==='dept')?'kecamatan':'department';
  document.querySelectorAll('.sheet-tab').forEach(tab=>{const active=tab.dataset.mode===mode;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',active?'true':'false')});
  $('storeControls').hidden=mode!=='store';$('asControls').hidden=mode!=='as';$('amControls').hidden=mode!=='am';$('deptControls').hidden=mode!=='dept';
- if(mode==='store'){selectStore(selected||storeMap.get('TC5Q')||STORES[0])}
+ if(mode==='store'){selectStore(selected||ALL_STORE)}
  else if(mode==='as'){const v=$('asSelect').value||$('asSelect').options[1]?.value;if(v){$('asSelect').value=v;renderAggregate('as',v)}}
  else if(mode==='am'){const v=$('amSelect').value||$('amSelect').options[1]?.value;if(v){$('amSelect').value=v;renderAggregate('am',v)}}
  else {const v=$('deptSelect').value||$('deptSelect').options[1]?.value;if(v){$('deptSelect').value=v;renderDeptKecamatan(v)}}
 }
 function showSuggestions(query){
- const q=query.trim().toLowerCase(),box=$('suggestions');if(!q){box.style.display='none';return}
- filtered=STORES.filter(s=>[s[0],s[2],s[5]].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,12);
+ const q=query.trim().toLowerCase(),box=$('suggestions');
+ filtered=[ALL_STORE,...STORES].filter(s=>[s[0],s[2],s[5]].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,12);
  if(!filtered.length){box.innerHTML='<div class="suggestion"><small>Toko tidak ditemukan. Periksa kembali kata kunci.</small></div>';box.style.display='block';return}
  box.innerHTML=filtered.map((s,i)=>`<div class="suggestion ${i===activeIndex?'active':''}" data-index="${i}"><strong>${esc(s[0])}</strong><span>${esc(s[2])}</span><br><small>${esc(s[5]||'-')} · AS ${esc(s[3]||'-')} · AM ${esc(s[4]||'-')}</small></div>`).join('');
  box.style.display='block';box.querySelectorAll('.suggestion[data-index]').forEach(el=>el.addEventListener('mousedown',e=>{e.preventDefault();selectStore(filtered[Number(el.dataset.index)])}));
 }
-$('storeSearch').addEventListener('input',e=>{const q=e.target.value.trim().toUpperCase();activeIndex=-1;const exact=STORES.find(s=>String(s[0]).toUpperCase()===q);if(exact){selectStore(exact);return}showSuggestions(e.target.value)});
+$('allStoresBtn').addEventListener('click',()=>selectStore(ALL_STORE));
+ $('storeSearch').addEventListener('input',e=>{const q=e.target.value.trim().toUpperCase();activeIndex=-1;const exact=[ALL_STORE,...STORES].find(s=>String(s[2]).toUpperCase()===q||String(s[0]).toUpperCase()===q);if(exact){selectStore(exact);return}showSuggestions(e.target.value)});
 $('storeSearch').addEventListener('focus',e=>{if(e.target.value)showSuggestions(e.target.value)});
 $('storeSearch').addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'&&filtered.length){e.preventDefault();activeIndex=Math.min(activeIndex+1,filtered.length-1);showSuggestions(e.target.value)}
  else if(e.key==='ArrowUp'&&filtered.length){e.preventDefault();activeIndex=Math.max(activeIndex-1,0);showSuggestions(e.target.value)}
- else if(e.key==='Enter'){e.preventDefault();if(activeIndex>=0&&filtered[activeIndex])selectStore(filtered[activeIndex]);else{const q=e.target.value.trim().toUpperCase();const exact=STORES.find(s=>String(s[0]).toUpperCase()===q)||STORES.find(s=>String(s[2]).toUpperCase()===q);if(exact)selectStore(exact);else if(filtered.length)selectStore(filtered[0])}}
+ else if(e.key==='Enter'){e.preventDefault();if(activeIndex>=0&&filtered[activeIndex])selectStore(filtered[activeIndex]);else{const q=e.target.value.trim().toUpperCase();const exact=[ALL_STORE,...STORES].find(s=>String(s[2]).toUpperCase()===q||String(s[0]).toUpperCase()===q)||STORES.find(s=>String(s[2]).toUpperCase()===q);if(exact)selectStore(exact);else if(filtered.length)selectStore(filtered[0])}}
  else if(e.key==='Escape')$('suggestions').style.display='none';
 });
-$('selectBtn').addEventListener('click',()=>{const q=$('storeSearch').value.trim().toUpperCase();const exact=STORES.find(s=>String(s[0]).toUpperCase()===q)||STORES.find(s=>String(s[2]).toUpperCase()===q);if(exact)selectStore(exact);else if(filtered.length)selectStore(filtered[0]);else $('suggestions').style.display='block'});
+$('selectBtn').addEventListener('click',()=>{const q=$('storeSearch').value.trim().toUpperCase();const exact=[ALL_STORE,...STORES].find(s=>String(s[2]).toUpperCase()===q||String(s[0]).toUpperCase()===q)||STORES.find(s=>String(s[2]).toUpperCase()===q);if(exact)selectStore(exact);else if(filtered.length)selectStore(filtered[0]);else $('suggestions').style.display='block'});
 $('asSelectBtn').addEventListener('click',()=>{if($('asSelect').value)renderAggregate('as',$('asSelect').value)});
 $('amSelectBtn').addEventListener('click',()=>{if($('amSelect').value)renderAggregate('am',$('amSelect').value)});
 $('asSelect').addEventListener('change',()=>{if($('asSelect').value)renderAggregate('as',$('asSelect').value)});
@@ -958,9 +984,9 @@ async function updateDashboardFromExcel(file,saveCache=true){
   if(deptSel){deptSel.innerHTML='<option value="ALL">Semua Departemen</option>'+DEPTS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');}
   [d1,d2].forEach((el,i)=>{if(el){el.innerHTML='<option value="__OFF__">Tidak Aktif</option>'+DEPTS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');el.value=DEPTS[Math.min(i,DEPTS.length-1)]||'__OFF__';}});
   const count=n;
-  const beforeStart=Math.max(0,count-7),latestStart=Math.max(0,count-4);
-  trendL3mBefore=Array.from({length:Math.min(3,count)},(_,i)=>beforeStart+i).filter(i=>i<count-1);
-  trendL3mLatest=Array.from({length:Math.min(3,count)},(_,i)=>latestStart+i).filter(i=>i<count-1);
+  const beforeStart=Math.max(0,count-6),latestStart=Math.max(1,count-3);
+  trendL3mBefore=Array.from({length:Math.min(3,latestStart)},(_,i)=>beforeStart+i).filter(i=>i<latestStart);
+  trendL3mLatest=Array.from({length:Math.min(3,count-latestStart)},(_,i)=>latestStart+i);
   if(!trendL3mBefore.length)trendL3mBefore=[Math.max(0,count-2)];
   if(!trendL3mLatest.length)trendL3mLatest=[count-1];
   trendL3mDraftBefore=[...trendL3mBefore];trendL3mDraftLatest=[...trendL3mLatest];
@@ -973,7 +999,7 @@ async function updateDashboardFromExcel(file,saveCache=true){
   if(subtitle)subtitle.textContent='Pilih kode toko untuk melihat perbandingan '+DETAIL_MONTH_LABELS[detailMonthA]+' dan '+DETAIL_MONTH_LABELS[detailMonthB]+', termasuk perubahan SPD Net, %GM, dan %KTR.';
   trendL3mDrawChoices();
   if(currentMode!=='store')setMode('store');
-  const next=storeMap.get(oldCode.toUpperCase())||STORES[0];
+  const next=storeMap.get(oldCode.toUpperCase())||ALL_STORE;
   selectStore(next);
   trendRender();
   document.body.classList.remove("waiting-master");
