@@ -270,6 +270,139 @@ body.mode-store-view #desktopTable thead tr:first-child th:first-child{top:0;lef
 
 /* Revisi: sembunyikan panel Total Performance (termasuk ALL TOKO). */
 #totalSummary.total-summary{display:none!important}
+
+/* SPD Toko summary khusus tampilan ALL TOKO */
+.spd-store-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 16px}
+.spd-store-card{background:#f5f9fd;border:1px solid #dce8f2;border-radius:12px;padding:13px 15px;min-width:0}
+.spd-store-card .label{font-size:11px;font-weight:750;color:#66758a;margin-bottom:6px}
+.spd-store-card .value{font-size:clamp(17px,2vw,23px);font-weight:850;color:#0b2545;overflow-wrap:anywhere}
+.spd-store-card .note{font-size:10px;color:#718096;margin-top:6px;line-height:1.45}
+@media(max-width:650px){.spd-store-summary{grid-template-columns:1fr}}
+
+/* Revisi visual: warna kolom mengikuti warna header tiap periode */
+#desktopTable tbody td:nth-child(n+2):nth-child(-n+7){background-color:#f1f6fc!important}
+#desktopTable tbody tr:nth-child(even) td:nth-child(n+2):nth-child(-n+7){background-color:#eaf1f9!important}
+#desktopTable tbody td:nth-child(n+8):nth-child(-n+13){background-color:#edf8f5!important}
+#desktopTable tbody tr:nth-child(even) td:nth-child(n+8):nth-child(-n+13){background-color:#e3f2ed!important}
+#desktopTable tbody td:nth-child(n+14):nth-child(-n+17){background-color:#fff5e5!important}
+#desktopTable tbody tr:nth-child(even) td:nth-child(n+14):nth-child(-n+17){background-color:#ffefd6!important}
+#desktopTable thead tr:nth-child(2) th:nth-child(n+1):nth-child(-n+6){background-color:#edf3fa!important;color:#244968!important}
+#desktopTable thead tr:nth-child(2) th:nth-child(n+7):nth-child(-n+12){background-color:#e5f3ef!important;color:#17675e!important}
+#desktopTable thead tr:nth-child(2) th:nth-child(n+13):nth-child(-n+16){background-color:#fff0d9!important;color:#85500f!important}
+#desktopTable tbody tr:hover td:nth-child(n+2):nth-child(-n+7){background-color:#e2ebf6!important}
+#desktopTable tbody tr:hover td:nth-child(n+8):nth-child(-n+13){background-color:#dcefe9!important}
+#desktopTable tbody tr:hover td:nth-child(n+14):nth-child(-n+17){background-color:#ffe8c4!important}
+#desktopTable thead tr:nth-child(2) th:nth-child(7),
+#desktopTable tbody td:nth-child(8){border-left:3px solid #8bcfc2!important}
+#desktopTable thead tr:nth-child(2) th:nth-child(13),
+#desktopTable tbody td:nth-child(14){border-left:3px solid #e9b66c!important}
+
+/* Revisi: hilangkan garis vertikal aksen warna yang mengganggu pemisahan periode.
+   Pembeda periode tetap menggunakan warna latar kolom. */
+#desktopTable thead tr:nth-child(2) th,
+#desktopTable tbody td{
+  border-left:0!important;
+}
+#desktopTable thead tr:nth-child(2) th:nth-child(1),
+#desktopTable tbody td:nth-child(2),
+#desktopTable thead tr:nth-child(2) th:nth-child(7),
+#desktopTable tbody td:nth-child(8),
+#desktopTable thead tr:nth-child(2) th:nth-child(13),
+#desktopTable tbody td:nth-child(14){
+  border-left:1px solid #d7e1e9!important;
+}
+
+/* Revisi keterbacaan tabel: ruang kolom/baris seimbang, tanpa memotong karakter.
+   Wrapper tetap mendukung scroll horizontal dan vertikal serta sticky header. */
+#desktopTable.table-wrap{
+  display:block!important;
+  width:100%;
+  max-width:100%;
+  max-height:70vh!important;
+  overflow-x:auto!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  -webkit-overflow-scrolling:touch;
+}
+#desktopTable table{
+  width:max-content!important;
+  min-width:100%!important;
+  table-layout:auto!important;
+  border-collapse:separate!important;
+  border-spacing:0!important;
+  font-size:11.5px!important;
+}
+#desktopTable colgroup col{width:auto!important}
+#desktopTable colgroup col:first-child{width:220px!important}
+#desktopTable thead th,
+#desktopTable tbody td{
+  padding:8px 9px!important;
+  line-height:1.35!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  vertical-align:middle!important;
+}
+#desktopTable thead th{min-width:68px}
+#desktopTable tbody td{min-width:68px}
+#desktopTable thead th:first-child,
+#desktopTable tbody td:first-child{
+  min-width:220px!important;
+  width:220px!important;
+  max-width:220px!important;
+  white-space:normal!important;
+}
+#desktopTable tbody tr{height:36px}
+#desktopTable thead tr:first-child th{padding:10px 9px!important}
+#desktopTable thead tr:nth-child(2) th{padding:8px 9px!important}
+#desktopTable .dept-name{
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  line-height:1.3!important;
+}
+/* Grand Total tetap terlihat saat scroll vertikal. */
+#desktopTable tbody tr.grand-total-row td{
+  position:sticky;
+  bottom:0;
+  z-index:5;
+}
+#desktopTable tbody tr.grand-total-row td:first-child{z-index:9}
+@media(max-width:720px){
+  #desktopTable.table-wrap{
+    max-height:70vh!important;
+    overflow-x:auto!important;
+    overflow-y:auto!important;
+  }
+  #desktopTable table{min-width:1180px!important}
+}
+
+/* Grafik tren: label nilai di setiap titik data */
+.chart-value-label text{paint-order:stroke;stroke:#fff;stroke-width:1.2px;stroke-linejoin:round}
+.chart-value-label{pointer-events:none}
+@media(max-width:720px){.chart-value-label text{font-size:10px}}
+
+/* Koreksi lebar Sales Net: target kolom Sales Net periode pembanding & terbaru.
+   Sebelumnya aturan min-width dan padding global membuat lebar minimum membesar. */
+#desktopTable colgroup col:nth-child(2),
+#desktopTable colgroup col:nth-child(8){
+  width:68px!important;
+  min-width:68px!important;
+}
+#desktopTable thead tr:nth-child(2) th:nth-child(1),
+#desktopTable thead tr:nth-child(2) th:nth-child(7),
+#desktopTable tbody td:nth-child(2),
+#desktopTable tbody td:nth-child(8){
+  width:68px!important;
+  min-width:68px!important;
+  max-width:68px!important;
+  padding-left:4px!important;
+  padding-right:4px!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  box-sizing:border-box!important;
+}
 </style></head>
 <body class="waiting-master">
 <header class="topbar"><div class="top-inner">
@@ -330,6 +463,7 @@ body.mode-store-view #desktopTable thead tr:first-child th:first-child{top:0;lef
 <div class="panel-head"><div><h2>Detail Performance per Departemen</h2><p>Metrik ringkas: Sales Net, SPD Qty, SPD Net, %MG, %KTR. Gunakan filter Over / Under dan klik header untuk sort.</p></div>
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><label for="detailOUFilter" style="font-size:11px;font-weight:750;color:#52657a">Filter Over / Under</label><select id="detailOUFilter" style="padding:9px 12px;border:1px solid #d3dfeb;border-radius:9px;background:#fff;color:#172b4d"><option value="ALL">Semua</option><option value="OVER">Over (O/U positif)</option><option value="UNDER">Under (O/U negatif)</option><option value="FLAT">Tetap (O/U nol)</option></select></div>
 <div class="legend" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label for="detailMonthA" style="font-size:11px;font-weight:750;color:#52657a">Periode pembanding</label><select id="detailMonthA" class="filter-select" style="padding:7px 10px;min-width:135px"></select><label for="detailMonthB" style="font-size:11px;font-weight:750;color:#52657a">Periode terbaru</label><select id="detailMonthB" class="filter-select" style="padding:7px 10px;min-width:135px"></select><span style="background:#fff0d9;color:#8a4b08;padding:7px 10px;border-radius:7px;font-size:11px;font-weight:700" id="detailOUCaption">O/U = Oktober − September</span></div></div>
+<div id="spdStoreSummary" class="spd-store-summary" hidden></div>
 <div class="table-note"><span class="key"><i style="background:#9fb6ca"></i>Identitas departemen</span><span class="key"><i style="background:#e6eef7"></i>Periode pembanding</span><span class="key"><i style="background:#dff3ef"></i>Periode terbaru</span><span class="key"><i style="background:#fff0d9"></i>Selisih performa</span><span>Hijau = naik · Merah = turun</span></div>
 <div class="table-wrap" id="desktopTable"></div>
 <div class="mobile-list" id="mobileList"></div>
@@ -339,7 +473,7 @@ body.mode-store-view #desktopTable thead tr:first-child th:first-child{top:0;lef
  <div class="trend-head"><div><div class="trend-eyebrow">ANALISIS JANUARI–NOVEMBER 2026</div><h2>Trend Sales per Departemen</h2><p>Pilih indikator dan departemen untuk menyesuaikan analisis tren.</p></div><div class="trend-live-pill"><span></span> Interaktif</div></div>
  <div class="trend-kpis" id="trendL3mCards"></div>
  <div class="trend-filters">
-  <div class="trend-field"><label for="trendMetric">Indikator Tren</label><select id="trendMetric"><option value="0">Sales QTY</option><option value="1">Sales Net</option><option value="2">SPD QTY</option><option value="3" selected>SPD Net</option><option value="4">Margin Rp</option><option value="5">%MG</option><option value="6">%KTR</option></select></div>
+  <div class="trend-field"><label for="trendMetric">Indikator Tren</label><select id="trendMetric"><option value="0">Sales QTY</option><option value="1">Sales Net</option><option value="2">SPD QTY</option><option value="3" selected>SPD Net</option><option value="4">Margin Rp</option><option value="5">%MG</option><option value="6">%KTR</option><option value="7">SPD Toko</option></select></div>
   <div class="trend-field"><label for="trendDept">Departemen</label><select id="trendDept"><option value="ALL">Semua Departemen</option></select></div>
  </div>
  <div class="trend-table-panel"><div id="trendStoreIdentity" class="trend-store-identity" hidden></div><div class="trend-chart-title"><div><h3>Rincian per Departemen</h3><p id="trendL3mPeriodCaption">Perbandingan bulan pilihan · Sebelum vs Terbaru</p></div><div class="trend-table-meta"><span class="trend-table-hint">Klik indikator untuk mengganti metrik di atas</span>
@@ -351,11 +485,11 @@ body.mode-store-view #desktopTable thead tr:first-child th:first-child{top:0;lef
  <div class="trend-l3m-pop-foot"><span id="trendL3mValidation">Pilih minimal satu bulan di setiap kelompok.</span><button type="button" id="trendL3mApply" class="trend-l3m-apply">Terapkan</button></div>
 </div></div></div><div class="trend-table-wrap"><table class="trend-table"><thead><tr id="trendDeptGroupHead"><th class="tg-identity" rowspan="2"><button type="button" class="trend-sort-btn" data-sort="d">Departemen ↕</button></th><th class="tg-history" colspan="11">HISTORI PERFORMANCE · JANUARI–NOVEMBER 2026</th><th class="tg-l3m" colspan="2">PERBANDINGAN L3M</th><th class="tg-ou" colspan="2">OVER / UNDER</th></tr><tr id="trendDeptHead"></tr></thead><tbody id="trendDeptRows"></tbody></table></div></div>
  <div class="trend-chart-panel"><div class="trend-chart-title"><div><h3 id="trendChartTitle">Perbandingan Tren SPD Net</h3><p id="trendScopeDescription">All Departemen dibandingkan dengan dua departemen pilihan sesuai cakupan yang sedang dibuka</p></div></div>
- <div class="trend-chart-metric-control"><label for="trendMetricChart">Tampilkan Tren</label><select id="trendMetricChart"><option value="0">Sales QTY</option><option value="1">Sales Net</option><option value="2">SPD QTY</option><option value="3">SPD Net</option><option value="4">Margin Rp</option><option value="5">%MG</option><option value="6">%KTR</option></select></div>
+ <div class="trend-chart-metric-control"><label for="trendMetricChart">Tampilkan Tren</label><select id="trendMetricChart"><option value="0">Sales QTY</option><option value="1">Sales Net</option><option value="2">SPD QTY</option><option value="3">SPD Net</option><option value="4">Margin Rp</option><option value="5">%MG</option><option value="6">%KTR</option><option value="7">SPD Toko</option></select></div>
  <div class="trend-compare-controls"><div class="trend-field"><label for="trendCompareDept1">Departemen Grafik 2</label><select id="trendCompareDept1"></select></div><div class="trend-field"><label for="trendCompareDept2">Departemen Grafik 3</label><select id="trendCompareDept2"></select></div></div>
  <div class="trend-chart" id="trendChart"></div></div>
  
- <div class="trend-footnote">Catatan: Sales QTY, Sales Net, dan Margin Rp ditampilkan sebagai total periode 3 bulan. SPD QTY dan SPD Net menggunakan rata-rata nilai SPD bulanan. %MG dihitung dari total Margin Rp ÷ total Sales Net. %KTR menggunakan rata-rata bulanan yang tersedia pada sumber data; bulan tanpa data %KTR ditampilkan sebagai “—”.</div>
+ <div class="trend-footnote">Catatan: Sales QTY, Sales Net, dan Margin Rp ditampilkan sebagai total periode 3 bulan. SPD QTY dan SPD Net menggunakan rata-rata nilai SPD bulanan. SPD Toko = total Sales Net ÷ total HJ seluruh toko aktif (setara rata-rata HJ × jumlah toko aktif). %MG dihitung dari total Margin Rp ÷ total Sales Net. %KTR menggunakan rata-rata bulanan yang tersedia pada sumber data; bulan tanpa data %KTR ditampilkan sebagai “—”.</div>
 </section>
 
 <div class="footer">Sumber data: Sheet “TOKO DEPT” · Referensi layout: Sheet “Pilih Toko” · Data Januari–November 2026</div>
@@ -412,7 +546,7 @@ function summaryMetric(label,value,cls=''){return `<div class="summary-metric"><
 let currentMode='store';
 let trendDisplayMode='department'; // department for Toko/AS/AM, kecamatan only for Dept tab
 const TREND_MONTHS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov'];
-const TREND_METRICS=[{name:'Sales QTY',fmt:'qty',mode:'sum'},{name:'Sales Net',fmt:'money',mode:'sum'},{name:'SPD QTY',fmt:'qty',mode:'avg'},{name:'SPD Net',fmt:'money',mode:'avg'},{name:'Margin Rp',fmt:'money',mode:'sum'},{name:'%MG',fmt:'pct',mode:'marginRate'},{name:'%KTR',fmt:'pct',mode:'avgAvailable'}];
+const TREND_METRICS=[{name:'Sales QTY',fmt:'qty',mode:'sum'},{name:'Sales Net',fmt:'money',mode:'sum'},{name:'SPD QTY',fmt:'qty',mode:'avg'},{name:'SPD Net',fmt:'money',mode:'avg'},{name:'Margin Rp',fmt:'money',mode:'sum'},{name:'%MG',fmt:'pct',mode:'marginRate'},{name:'%KTR',fmt:'pct',mode:'avgAvailable'},{name:'SPD Toko',fmt:'money',mode:'spdStore'}];
 const TREND_DATA=[];
 const trendStoreMeta=new Map(STORES.map(s=>[String(s[0]),{code:String(s[0]),name:String(s[2]||s[0]),as:String(s[3]||''),am:String(s[4]||'')} ]));
 const trendDeptSet=new Set(DEPTS);
@@ -447,11 +581,11 @@ function trendSelectedRecords(){
  const dept=trendEl('trendDept').value, codes=trendScopeStoreCodes();
  let rows=TREND_DATA.filter(r=>codes.has(String(r[0])));
  if(currentMode==='dept'){const selectedDept=trendEl('deptSelect')?.value||'';if(selectedDept&&selectedDept!=='ALL')rows=rows.filter(r=>r[1]===selectedDept)}
- return rows.filter(r=>currentMode==='dept'||dept==='ALL'||r[1]===dept);
+ return rows.filter(r=>+trendEl('trendMetric').value===7||currentMode==='dept'||dept==='ALL'||r[1]===dept);
 }
-function trendAggregate(records,metric,month){const vals=records.map(r=>r[2][month]).filter(Boolean);if(!vals.length)return null;if(metric===5){let net=0,gm=0;for(const x of vals){net+=x[1]||0;gm+=x[4]||0}return net?gm/net:null}const arr=vals.map(x=>x[metric]);if(metric===6){const a=arr.filter(v=>v!==null&&Number.isFinite(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null}const sum=arr.reduce((s,v)=>s+(Number.isFinite(v)?v:0),0);return sum}
+function trendAggregate(records,metric,month){if(metric===7)return calculateSpdToko(records,month).value;const vals=records.map(r=>r[2][month]).filter(Boolean);if(!vals.length)return null;if(metric===5){let net=0,gm=0;for(const x of vals){net+=x[1]||0;gm+=x[4]||0}return net?gm/net:null}const arr=vals.map(x=>x[metric]);if(metric===6){const a=arr.filter(v=>v!==null&&Number.isFinite(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null}const sum=arr.reduce((s,v)=>s+(Number.isFinite(v)?v:0),0);return sum}
 function trendAggregateDept(records,metric,month,dept){const subset=records.filter(r=>r[1]===dept);return trendAggregate(subset,metric,month)}
-function trendL3M(records,metric,start,end){const values=[];for(let i=start;i<=end;i++){const v=trendAggregate(records,metric,i);if(v!==null&&Number.isFinite(v))values.push(v)}if(!values.length)return null;if(metric===5){let net=0,gm=0;for(const r of records)for(let i=start;i<=end;i++){const x=r[2][i];if(x){net+=x[1]||0;gm+=x[4]||0}}return net?gm/net:null}if(metric===6)return values.reduce((a,b)=>a+b,0)/values.length;return values.reduce((a,b)=>a+b,0)/((metric===2||metric===3)?values.length:1)}
+function trendL3M(records,metric,start,end){const values=[];for(let i=start;i<=end;i++){const v=trendAggregate(records,metric,i);if(v!==null&&Number.isFinite(v))values.push(v)}if(!values.length)return null;if(metric===5){let net=0,gm=0;for(const r of records)for(let i=start;i<=end;i++){const x=r[2][i];if(x){net+=x[1]||0;gm+=x[4]||0}}return net?gm/net:null}if(metric===6||metric===7)return values.reduce((a,b)=>a+b,0)/values.length;return values.reduce((a,b)=>a+b,0)/((metric===2||metric===3)?values.length:1)}
 
 let trendL3mBefore=[4,5,6], trendL3mLatest=[7,8,9];
 let trendL3mDraftBefore=[...trendL3mBefore], trendL3mDraftLatest=[...trendL3mLatest];
@@ -463,7 +597,7 @@ function trendL3mValue(records,metric,months){
   for(const r of records)for(const i of months){const x=r[2][i];if(x){net+=x[1]||0;gm+=x[4]||0}}
   return net?gm/net:null;
  }
- if(metric===6)return vals.reduce((a,b)=>a+b,0)/vals.length;
+ if(metric===6||metric===7)return vals.reduce((a,b)=>a+b,0)/vals.length;
  return vals.reduce((a,b)=>a+b,0)/((metric===2||metric===3)?vals.length:1);
 }
 function trendMonthNames(months){return months.slice().sort((a,b)=>a-b).map(i=>TREND_MONTHS[i]).join(', ')}
@@ -512,7 +646,12 @@ function trendL3mDrawChoices(){
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',trendL3mSetup,{once:true});else trendL3mSetup();
 
-function trendRender(){if(!STORES.length)return;const metric=+trendEl('trendMetric').value,end=TREND_MONTHS.length-1,records=trendSelectedRecords(),m=TREND_METRICS[metric];const a=trendL3mValue(records,metric,trendL3mBefore),b=trendL3mValue(records,metric,trendL3mLatest),delta=a===null||b===null?null:b-a,growth=a===null||b===null?null:trendPct(b,a);
+function trendRender(){if(!STORES.length)return;
+ const spdOptionAllowed=currentMode==='store'&&storeIsAll();
+ ['trendMetric','trendMetricChart'].forEach(id=>{const el=trendEl(id);if(el){const op=el.querySelector('option[value="7"]');if(op)op.disabled=!spdOptionAllowed;}});
+ let chosenMetric=+trendEl('trendMetric').value;
+ if(chosenMetric===7&&!spdOptionAllowed){trendEl('trendMetric').value='3';if(trendEl('trendMetricChart'))trendEl('trendMetricChart').value='3';chosenMetric=3;}
+ const metric=chosenMetric,end=TREND_MONTHS.length-1,records=trendSelectedRecords(),m=TREND_METRICS[metric];const a=trendL3mValue(records,metric,trendL3mBefore),b=trendL3mValue(records,metric,trendL3mLatest),delta=a===null||b===null?null:b-a,growth=a===null||b===null?null:trendPct(b,a);
  const l3mCaption=trendEl('trendL3mPeriodCaption');if(l3mCaption)l3mCaption.textContent='Sebelum: '+trendMonthNames(trendL3mBefore)+' · Terbaru: '+trendMonthNames(trendL3mLatest);trendEl('trendChartTitle').textContent=(currentMode==='dept'?'Tren Kecamatan · ':'Tren Departemen · ')+m.name;document.querySelector('#trendExplorer .trend-table-panel h3').textContent='Rincian per '+(currentMode==='dept'?'Kecamatan':'Departemen');const scope=trendEl('trendDept').value==='ALL'?'Semua Departemen':trendEl('trendDept').value;const scopeText=currentMode==='as'?'Cakupan AS: '+(trendEl('asSelect').value||'—'):currentMode==='am'?'Cakupan AM: '+(trendEl('amSelect').value||'—'):currentMode==='dept'?'Departemen: '+(trendEl('deptSelect').value||'—'):storeIsAll()?'Cakupan: ALL TOKO':'Toko: '+(typeof selected!=='undefined'&&selected?selected[0]+' — '+selected[2]:'Belum dipilih');const desc=trendEl('trendScopeDescription');if(desc)desc.textContent=currentMode==='dept'?scopeText+' · Seluruh kecamatan dibandingkan dengan dua kecamatan pilihan pada departemen terpilih':scopeText+' · All Departemen dibandingkan dengan dua departemen pilihan';
  const trendTitle=document.querySelector('#trendExplorer .trend-head h2'),trendIntro=document.querySelector('#trendExplorer .trend-head p');if(trendTitle)trendTitle.textContent=trendDisplayMode==='kecamatan'?'Trend Sales per Kecamatan':'Trend Sales per Departemen';if(trendIntro)trendIntro.textContent=trendDisplayMode==='kecamatan'?'Bandingkan seluruh kecamatan dengan dua kecamatan pilihan pada departemen yang dipilih.':'Pilih indikator, departemen, dan periode akhir untuk menyesuaikan analisis tren.';
  const deptField=trendEl('trendDept')?.closest('.trend-field');if(deptField)deptField.style.display=trendDisplayMode==='kecamatan'?'none':'';const c1Label=document.querySelector('label[for="trendCompareDept1"]'),c2Label=document.querySelector('label[for="trendCompareDept2"]');if(c1Label)c1Label.textContent=trendDisplayMode==='kecamatan'?'Kecamatan Grafik 2':'Departemen Grafik 2';if(c2Label)c2Label.textContent=trendDisplayMode==='kecamatan'?'Kecamatan Grafik 3':'Departemen Grafik 3';const kpi=(label,period,val,sub,cls='')=>`<div class="trend-kpi ${cls}"><div class="kpi-label">${label}</div><div class="kpi-period">${period}</div><div class="kpi-value">${val}</div><div class="kpi-sub">${sub}</div></div>`;
@@ -543,6 +682,12 @@ function trendDrawChart(records,metric,end){
   trendDrawSeries(series,metric,end,false,'Kecamatan');
   return;
  }
+ if(metric===7){
+  const controls=document.querySelector('#trendExplorer .trend-compare-controls');if(controls)controls.style.display='none';
+  trendDrawSeries([{name:'SPD Toko · ALL TOKO',records,color:'#1687c9',axis:'left'}],metric,end,true,'ALL TOKO');
+  return;
+ }
+ const controls=document.querySelector('#trendExplorer .trend-compare-controls');if(controls)controls.style.display='';
  const d1el=trendEl('trendCompareDept1'),d2el=trendEl('trendCompareDept2');for(const [i,el] of [d1el,d2el].entries()){if(el.options.length!==DEPTS.length+1||[...el.options].slice(1).some((o,j)=>o.value!==DEPTS[j])){const old=el.value;el.innerHTML='<option value="__OFF__">Tidak Aktif</option>'+DEPTS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');el.value=old==='__OFF__'?old:DEPTS.includes(old)?old:DEPTS[i]||'__OFF__';}}
  const d1=d1el.value,d2=d2el.value;
  const singleAxis=(metric===5||metric===6);
@@ -589,7 +734,7 @@ function trendDrawSeries(series,metric,end,forceSingle=false,dimension='Departem
  const singleAxis=forceSingle||(metric===5||metric===6);
  const valsBySeries=series.map(z=>TREND_MONTHS.slice(0,end+1).map((_,i)=>trendAggregate(z.records,metric,i)));
  if(!valsBySeries.flat().some(v=>v!==null&&Number.isFinite(v))){trendEl('trendChart').innerHTML='<div class="muted">Tidak ada data untuk indikator yang dipilih.</div>';return}
- const W=1000,H=330,L=88,R=singleAxis?35:88,T=28,B=50;
+ const W=1000,H=350,L=88,R=singleAxis?35:88,T=38,B=50;
  const allVals=singleAxis?valsBySeries.flat().filter(v=>v!==null&&Number.isFinite(v)):valsBySeries[0].filter(v=>v!==null&&Number.isFinite(v));
  const otherVals=valsBySeries.slice(1).flat().filter(v=>v!==null&&Number.isFinite(v));
  const niceMax=a=>{
@@ -604,10 +749,7 @@ function trendDrawSeries(series,metric,end,forceSingle=false,dimension='Departem
  const bounds=a=>{
   if(!a.length)return [0,1];
   const mx=Math.max(0,...a.filter(v=>Number.isFinite(v)));
-  if(metric===5||metric===6){
-   // %MG dan %KTR: batas atas 110% dari nilai tertinggi yang sedang ditampilkan.
-   return [Math.min(0,...a),mx>0?mx*1.10:1];
-  }
+  if(metric===5||metric===6)return [Math.min(0,...a),mx>0?mx*1.10:1];
   return [Math.min(0,...a),niceMax(a)];
  };
  const [loL,hiL]=bounds(allVals),[loR,hiR]=bounds(otherVals);
@@ -615,17 +757,29 @@ function trendDrawSeries(series,metric,end,forceSingle=false,dimension='Departem
  const labelYBySeries=valsBySeries.map(()=>[]);
  for(let i=0;i<=end;i++){
   const pts=valsBySeries.map((vals,si)=>({si,v:vals[i],y:(singleAxis||si===0?yL:yR)(vals[i])})).filter(p=>p.v!==null&&Number.isFinite(p.v)).sort((a,b)=>a.y-b.y);
-  const minLabelY=T+14,maxLabelY=H-B-8,minGap=22;
+  const minLabelY=T+13,maxLabelY=H-B-8,minGap=23;
   for(let j=1;j<pts.length;j++)if(pts[j].y-pts[j-1].y<minGap)pts[j].y=pts[j-1].y+minGap;
   if(pts.length&&pts[pts.length-1].y>maxLabelY){const shift=pts[pts.length-1].y-maxLabelY;pts.forEach(p=>p.y-=shift);}
   if(pts.length&&pts[0].y<minLabelY){const shift=minLabelY-pts[0].y;pts.forEach(p=>p.y+=shift);}
   pts.forEach(p=>{p.y=Math.max(minLabelY,Math.min(maxLabelY,p.y));labelYBySeries[p.si][i]=p.y;});
  }
  let grid='';for(let i=0;i<5;i++){const f=i/4,yl=T+f*(H-T-B),vl=hiL-(hiL-loL)*f,vr=hiR-(hiR-loR)*f;grid+=`<line x1="${L}" y1="${yl}" x2="${W-R}" y2="${yl}" stroke="#e8eef4"/><text x="${L-12}" y="${yl+4}" font-size="11" text-anchor="end" fill="#1687c9">${trendAxis(vl,metric)}</text>`;if(!singleAxis)grid+=`<text x="${W-R+12}" y="${yl+4}" font-size="11" text-anchor="start" fill="#0d9488">${trendAxis(vr,metric)}</text>`;}
- let lines='',legend='';valsBySeries.forEach((vals,si)=>{const st=series[si],yy=singleAxis||si===0?yL:yR;let seg=[];vals.forEach((v,i)=>{if(v===null||!Number.isFinite(v)){if(seg.length){lines+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${st.color}" stroke-width="${si===0?3.5:2.7}" stroke-linejoin="round" stroke-linecap="round"/>`;seg=[];}return;}seg.push(`${x(i)},${yy(v)}`);lines+=`<circle cx="${x(i)}" cy="${yy(v)}" r="${si===0?4.5:3.8}" fill="${st.color}" stroke="#fff" stroke-width="1.8"><title>${st.name} · ${TREND_MONTHS[i]}: ${trendFmt(v,metric)} · ${singleAxis?'Sumbu kiri':(si===0?'Sumbu kiri':'Sumbu kanan')}</title></circle>`;});if(seg.length)lines+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${st.color}" stroke-width="${si===0?3.5:2.7}" stroke-linejoin="round" stroke-linecap="round"/>`;legend+=`<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 8px 0;font-size:11px;color:#52657a"><i style="display:inline-block;width:20px;height:3px;background:${st.color};border-radius:3px"></i>${esc(st.name)} <small style="color:#8492a3">(${singleAxis?'sumbu kiri':(si===0?'sumbu kiri':'sumbu kanan')})</small></span>`;});
+ let lines='',legend='';
+ valsBySeries.forEach((vals,si)=>{
+  const st=series[si],yy=singleAxis||si===0?yL:yR;let seg=[];
+  vals.forEach((v,i)=>{
+   if(v===null||!Number.isFinite(v)){if(seg.length){lines+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${st.color}" stroke-width="${si===0?3.5:2.7}" stroke-linejoin="round" stroke-linecap="round"/>`;seg=[];}return;}
+   seg.push(`${x(i)},${yy(v)}`);
+   const py=yy(v),txt=trendFmt(v,metric),labelY=Math.max(T+13,Math.min(H-B-8,labelYBySeries[si][i]??py));
+   const labelW=Math.max(42,txt.length*6.2+12),labelH=17,rectY=labelY-12;
+   lines+=`${Math.abs(labelY-3-py)>12?`<line x1="${x(i)}" y1="${py}" x2="${x(i)}" y2="${labelY-3}" stroke="${st.color}" stroke-opacity=".42" stroke-width="1" stroke-dasharray="2 2"/>`:''}<circle cx="${x(i)}" cy="${py}" r="${si===0?4.5:3.8}" fill="${st.color}" stroke="#fff" stroke-width="1.8"><title>${st.name} · ${TREND_MONTHS[i]}: ${txt} · ${singleAxis?'Sumbu kiri':(si===0?'Sumbu kiri':'Sumbu kanan')}</title></circle><g class="chart-value-label"><rect x="${x(i)-labelW/2}" y="${rectY}" width="${labelW}" height="${labelH}" rx="5" fill="#fff" fill-opacity=".97" stroke="${st.color}" stroke-opacity=".38" stroke-width=".9"/><text x="${x(i)}" y="${labelY}" font-size="10.5" font-weight="800" text-anchor="middle" fill="${st.color}">${txt}</text></g>`;
+  });
+  if(seg.length)lines+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${st.color}" stroke-width="${si===0?3.5:2.7}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  legend+=`<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 8px 0;font-size:11px;color:#52657a"><i style="display:inline-block;width:20px;height:3px;background:${st.color};border-radius:3px"></i>${esc(st.name)} <small style="color:#8492a3">(${singleAxis?'sumbu kiri':(si===0?'sumbu kiri':'sumbu kanan')})</small></span>`;
+ });
  const labels=TREND_MONTHS.slice(0,end+1).map((m,i)=>`<text x="${x(i)}" y="${H-16}" font-size="11" text-anchor="middle" fill="#66758a">${m}</text>`).join('');
- const axisTitles=singleAxis?`<text x="${L}" y="14" font-size="11" font-weight="700" fill="#1687c9">Performance (%) · Semua seri</text>`:`<text x="${L}" y="14" font-size="11" font-weight="700" fill="#1687c9">${dimension} Gabungan</text><text x="${W-R}" y="14" font-size="11" font-weight="700" text-anchor="end" fill="#0d9488">${dimension} Pembanding</text>`;
- trendEl('trendChart').innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:4px 10px;margin:2px 4px 10px">${legend}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik tren tiga seri ${dimension}">${axisTitles}${grid}${lines}${labels}</svg><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:4px;font-size:10px;color:#7a8a9c"><span>${singleAxis?'Satu sumbu kiri untuk ketiga seri':`Sumbu kiri: ${dimension} gabungan · Sumbu kanan: ${dimension} pembanding`}</span><span>Periode: Januari–${TREND_MONTHS[end]}</span></div>`;
+ const axisTitles=singleAxis?`<text x="${L}" y="18" font-size="11" font-weight="700" fill="#1687c9">Performance (%) · Semua seri</text>`:`<text x="${L}" y="18" font-size="11" font-weight="700" fill="#1687c9">${esc(dimension)} Gabungan</text><text x="${W-R}" y="18" font-size="11" font-weight="700" text-anchor="end" fill="#0d9488">${esc(dimension)} Pembanding</text>`;
+ trendEl('trendChart').innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:4px 10px;margin:2px 4px 10px">${legend}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik tren tiga seri ${esc(dimension)}">${axisTitles}${grid}${lines}${labels}</svg><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:4px;font-size:10px;color:#7a8a9c"><span>${singleAxis?'Satu sumbu kiri untuk ketiga seri':`Sumbu kiri: ${dimension} gabungan · Sumbu kanan: ${dimension} pembanding`}</span><span>Periode: Januari–${TREND_MONTHS[end]}</span></div>`;
 }
 function trendAxis(v,metric){if(TREND_METRICS[metric].fmt==='pct')return (v*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';if(Math.abs(v)>=1e9)return (v/1e9).toLocaleString('id-ID',{maximumFractionDigits:1})+'M';if(Math.abs(v)>=1e6)return (v/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+'jt';if(Math.abs(v)>=1e3)return (v/1e3).toLocaleString('id-ID',{maximumFractionDigits:1})+'rb';return Math.round(v).toLocaleString('id-ID')}
 let trendSort={key:'delta',dir:'desc'};
@@ -699,64 +853,121 @@ function detailMetricForMonth(store,monthIndex){
 function detailMonthSelectInit(){const a=document.getElementById('detailMonthA'),b=document.getElementById('detailMonthB');if(!a||!b)return;const opts=DETAIL_MONTH_LABELS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');a.innerHTML=opts;b.innerHTML=opts;a.value=String(detailMonthA);b.value=String(detailMonthB);a.addEventListener('change',()=>{detailMonthA=Number(a.value);if(detailMonthA===detailMonthB){detailMonthB=detailMonthA===DETAIL_MONTH_LABELS.length-1?detailMonthA-1:detailMonthA+1;b.value=String(detailMonthB)}refreshSelectedStoreDetail()});b.addEventListener('change',()=>{detailMonthB=Number(b.value);if(detailMonthA===detailMonthB){detailMonthA=detailMonthB===0?1:detailMonthB-1;a.value=String(detailMonthA)}refreshSelectedStoreDetail()});}
 function detailForScope(stores,deptName=null){
  const codes=new Set(stores.map(s=>String(s[0]))),meta=new Map(stores.map(s=>[String(s[0]),kecName(s)])),groups=new Map();
- if(deptName===null)DEPTS.forEach(d=>groups.set(d,{d,s:Array(7).fill(0),o:Array(7).fill(0),hjS:0,hjO:0}));
- for(const rec of TREND_DATA){if(!codes.has(String(rec[0]))||(deptName!==null&&deptName!=='ALL'&&rec[1]!==deptName))continue;
- const key=deptName===null?rec[1]:meta.get(String(rec[0]));if(!groups.has(key))groups.set(key,{d:key,s:Array(7).fill(0),o:Array(7).fill(0),hjS:0,hjO:0});const r=groups.get(key);
- for(const [side,idx,hj] of [['s',detailMonthA,'hjS'],['o',detailMonthB,'hjO']]){const v=rec[2][idx];if(!v)continue;for(let k=0;k<5;k++)r[side][k]+=Number(v[k]||0);r[hj]=Math.max(r[hj],Number(v[7]||0));}}
- const rows=[...groups.values()],total={d:'GRAND TOTAL',s:Array(7).fill(0),o:Array(7).fill(0)};
- for(const side of ['s','o']){for(const r of rows)for(let k=0;k<5;k++)total[side][k]+=r[side][k];for(const r of rows){r[side][5]=r[side][1]?r[side][4]/r[side][1]*100:0;r[side][6]=total[side][1]?r[side][1]/total[side][1]*100:0;}total[side][5]=total[side][1]?total[side][4]/total[side][1]*100:0;total[side][6]=total[side][1]?100:0;}
- for(const r of [...rows,total])r.u=[3,5,6].map(k=>r.o[k]-r.s[k]);return {rows,total};
+ const hjByGroup={s:new Map(),o:new Map()},hjAll={s:new Map(),o:new Map()};
+ if(deptName===null)DEPTS.forEach(d=>groups.set(d,{d,s:Array(7).fill(0),o:Array(7).fill(0),hjS:0,hjO:0,spdTokoS:null,spdTokoO:null,storeCountS:0,storeCountO:0}));
+ for(const rec of TREND_DATA){
+  const code=String(rec[0]);
+  if(!codes.has(code)||(deptName!==null&&deptName!=='ALL'&&rec[1]!==deptName))continue;
+  const key=deptName===null?rec[1]:meta.get(code);
+  if(!groups.has(key))groups.set(key,{d:key,s:Array(7).fill(0),o:Array(7).fill(0),hjS:0,hjO:0,spdTokoS:null,spdTokoO:null,storeCountS:0,storeCountO:0});
+  const r=groups.get(key);
+  for(const [side,idx,hj] of [['s',detailMonthA,'hjS'],['o',detailMonthB,'hjO']]){
+   const v=rec[2][idx];if(!v)continue;
+   for(let k=0;k<5;k++)r[side][k]+=Number(v[k]||0);
+   const h=Math.max(0,Number(v[7]||0));
+   if(h>0){
+    const groupMap=hjByGroup[side];const groupKey=key+'|'+code;
+    groupMap.set(groupKey,Math.max(groupMap.get(groupKey)||0,h));
+    hjAll[side].set(code,Math.max(hjAll[side].get(code)||0,h));
+   }
+  }
+ }
+ const rows=[...groups.values()],total={d:'GRAND TOTAL',s:Array(7).fill(0),o:Array(7).fill(0),spdTokoS:null,spdTokoO:null};
+ for(const side of ['s','o']){
+  for(const r of rows)for(let k=0;k<5;k++)total[side][k]+=r[side][k];
+  for(const r of rows){
+   r[side][5]=r[side][1]?r[side][4]/r[side][1]*100:0;
+   r[side][6]=total[side][1]?r[side][1]/total[side][1]*100:0;
+   const hjs=[...hjByGroup[side].entries()].filter(([k])=>k.startsWith(r.d+'|')).map(([,v])=>v);
+   const totalHJ=hjs.reduce((a,v)=>a+v,0);
+   const activeStores=hjs.filter(v=>v>0).length;
+   r[side==='s'?'spdTokoS':'spdTokoO']=totalHJ>0?r[side][1]/totalHJ:null;
+   r[side==='s'?'storeCountS':'storeCountO']=activeStores;
+   r[side==='s'?'hjS':'hjO']=activeStores?totalHJ/activeStores:0;
+  }
+  total[side][5]=total[side][1]?total[side][4]/total[side][1]*100:0;
+  total[side][6]=total[side][1]?100:0;
+  const totalHJ=[...hjAll[side].values()].reduce((a,v)=>a+v,0);
+  const activeStores=[...hjAll[side].values()].filter(v=>v>0).length;
+  total[side==='s'?'spdTokoS':'spdTokoO']=totalHJ>0?total[side][1]/totalHJ:null;
+  total[side==='s'?'storeCountS':'storeCountO']=activeStores;
+  total[side==='s'?'hjS':'hjO']=activeStores?totalHJ/activeStores:0;
+ }
+ for(const r of [...rows,total]){
+  r.u=[3,5,6].map(k=>r.o[k]-r.s[k]);
+  r.spdTokoDelta=r.spdTokoO===null||r.spdTokoS===null?null:r.spdTokoO-r.spdTokoS;
+ }
+ return {rows,total};
+}
+function calculateSpdToko(records,month){
+ const perStore=new Map();
+ for(const rec of records){
+  const v=rec[2]&&rec[2][month];if(!v)continue;
+  const code=String(rec[0]);
+  if(!perStore.has(code))perStore.set(code,{salesNet:0,hj:0});
+  const x=perStore.get(code);
+  x.salesNet+=Number(v[1]||0);
+  x.hj=Math.max(x.hj,Number(v[7]||0));
+ }
+ const active=[...perStore.values()].filter(x=>x.hj>0);
+ if(!active.length)return {value:null,salesNet:0,totalStores:0,avgHJ:0,totalHJ:0};
+ const salesNet=active.reduce((a,x)=>a+x.salesNet,0);
+ const totalHJ=active.reduce((a,x)=>a+x.hj,0);
+ const totalStores=active.length,avgHJ=totalHJ/totalStores;
+ return {value:totalHJ?salesNet/totalHJ:null,salesNet,totalStores,avgHJ,totalHJ};
+}
+function renderSpdTokoSummary(){
+ const el=document.getElementById('spdStoreSummary');if(!el)return;
+ const visible=currentMode==='store'&&storeIsAll();
+ el.hidden=!visible;if(!visible)return;
+ const a=calculateSpdToko(TREND_DATA,detailMonthA),b=calculateSpdToko(TREND_DATA,detailMonthB);
+ const delta=a.value===null||b.value===null?null:b.value-a.value;
+ const fmt=v=>v===null?'—':money(v);
+ el.innerHTML=`
+ <div class="spd-store-card"><div class="label">SPD TOKO · ${esc(DETAIL_MONTH_LABELS[detailMonthA]||'Periode pembanding')}</div><div class="value">${fmt(a.value)}</div><div class="note">Sales Net ${money(a.salesNet)} ÷ ${a.avgHJ.toLocaleString('id-ID',{maximumFractionDigits:1})} hari jual rata-rata ÷ ${fmtInt.format(a.totalStores)} toko</div></div>
+ <div class="spd-store-card"><div class="label">SPD TOKO · ${esc(DETAIL_MONTH_LABELS[detailMonthB]||'Periode terbaru')}</div><div class="value">${fmt(b.value)}</div><div class="note">Sales Net ${money(b.salesNet)} ÷ ${b.avgHJ.toLocaleString('id-ID',{maximumFractionDigits:1})} hari jual rata-rata ÷ ${fmtInt.format(b.totalStores)} toko</div></div>
+ <div class="spd-store-card"><div class="label">PERUBAHAN SPD TOKO</div><div class="value" style="color:${delta===null?'#66758a':delta>=0?'#087f5b':'#c2414b'}">${delta===null?'—':(delta>0?'+':delta<0?'−':'')+money(Math.abs(delta))}</div><div class="note">${esc(DETAIL_MONTH_LABELS[detailMonthB]||'Terbaru')} dibanding ${esc(DETAIL_MONTH_LABELS[detailMonthA]||'Pembanding')} · Basis toko dengan HJ lebih dari 0</div></div>`;
 }
 function renderScopeDetail(m,label='Departemen'){
  $('detailOUCaption').textContent=`O/U = ${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]}`;
  document.querySelector('#desktopTable').closest('.panel').querySelector('h2').textContent='Detail Performance per '+label;
- renderTotalSummary(m);renderGrowthPanels(m);renderTable(m,label);renderMobile(m,label);
+ renderTotalSummary(m);renderGrowthPanels(m);renderTable(m,label);renderMobile(m,label);renderSpdTokoSummary();
 }
 function refreshSelectedStoreDetail(){if(!STORES.length)return;if(currentMode==='dept'){renderDeptKecamatan($('deptSelect').value||'ALL');return;}if(currentMode==='as'||currentMode==='am'){renderAggregate(currentMode,$(currentMode+'Select').value);return;}if(!selected)return;renderScopeDetail(detailForScope(storeIsAll()?STORES:[selected]));$('totalSummary').querySelector('.summary-label strong').textContent=storeIsAll()?'Total Performance ALL TOKO':'Total Performance Toko';}
 detailMonthSelectInit();
 function renderTable(m, label='Departemen'){
  window.__lastDeptMetrics=m;window.__lastDeptLabel=label;
- const cols=[1,2,3,5,6];
- const heads=['Sales Net','SPD Qty','SPD Net','%MG','%KTR'];
- const fmt=(n,i)=>i===1?qty(n):(i===3||i===4)?pct(n):money(n);
- const val=(r,month,col,i)=>fmt(r[month][col],i);
+ const fmt=(n,i)=>i===1?qty(n):(i===4||i===5)?pct(n):money(n);
+ const spdFmt=n=>n===null||!Number.isFinite(n)?'—':money(n);
  const delta=(r,col)=>r.o[col]-r.s[col];
  const signed=(n,i)=>{const sign=n>0?'+':n<0?'−':'';return sign+fmt(Math.abs(n),i)};
- const sortVal=r=>detailSort.key.startsWith('s-')?r.s[({sales:1,qty:2,spd:3,mg:5,ktr:6})[detailSort.key.slice(2)]]:detailSort.key==='dept'?r.d:detailSort.key==='sales'?r.o[1]:detailSort.key==='qty'?r.o[2]:detailSort.key==='spd'?r.o[3]:detailSort.key==='mg'?r.o[5]:detailSort.key==='ktr'?r.o[6]:detailSort.key==='ou-spd'?r.o[3]-r.s[3]:detailSort.key==='ou-mg'?r.o[5]-r.s[5]:detailSort.key==='ou-ktr'?r.o[6]-r.s[6]:r.o[6];
+ const sortVal=r=>detailSort.key==='dept'?r.d:detailSort.key==='s-sales'?r.s[1]:detailSort.key==='s-qty'?r.s[2]:detailSort.key==='s-spd'?r.s[3]:detailSort.key==='s-spd-toko'?r.spdTokoS:detailSort.key==='s-mg'?r.s[5]:detailSort.key==='s-ktr'?r.s[6]:detailSort.key==='sales'?r.o[1]:detailSort.key==='qty'?r.o[2]:detailSort.key==='spd'?r.o[3]:detailSort.key==='spd-toko'?r.spdTokoO:detailSort.key==='mg'?r.o[5]:detailSort.key==='ktr'?r.o[6]:detailSort.key==='ou-spd'?r.o[3]-r.s[3]:detailSort.key==='ou-spd-toko'?r.spdTokoDelta:detailSort.key==='ou-mg'?r.o[5]-r.s[5]:detailSort.key==='ou-ktr'?r.o[6]-r.s[6]:r.o[6];
  const filtered=m.rows.filter(r=>{const n=r.o[3]-r.s[3];return detailOUFilter==='ALL'||(detailOUFilter==='OVER'&&n>0)||(detailOUFilter==='UNDER'&&n<0)||(detailOUFilter==='FLAT'&&n===0)});
  const sorted=[...filtered].sort((a,b)=>{const x=sortVal(a),y=sortVal(b);const c=detailSort.key==='dept'?String(x).localeCompare(String(y),'id'):(Number(x)||0)-(Number(y)||0);return detailSort.dir==='asc'?c:-c});
  let h='<table><colgroup><col style="width:220px">';
- h+='<col style="width:100px"><col style="width:48px"><col style="width:84px"><col style="width:50px"><col style="width:50px">';
- h+='<col style="width:100px"><col style="width:48px"><col style="width:84px"><col style="width:50px"><col style="width:50px">';
- h+='<col style="width:90px"><col style="width:52px"><col style="width:52px"></colgroup><thead><tr>';
- h+=`<th rowspan="2"><button type="button" data-detail-sort="dept">${esc(label)} ↕</button></th><th colspan="5" class="sep-group">Performance ${DETAIL_MONTH_LABELS[detailMonthA]}<span class="detail-month-hj">HJ ${Math.round(Math.max(0,...m.rows.map(r=>Number(r.hjS||0))))} Hari</span></th><th colspan="5" class="oct-group">Performance ${DETAIL_MONTH_LABELS[detailMonthB]}<span class="detail-month-hj">HJ ${Math.round(Math.max(0,...m.rows.map(r=>Number(r.hjO||0))))} Hari</span></th><th colspan="3" class="ou-group">Over / Under (${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]})</th></tr><tr>`;
- heads.forEach((x,i)=>{const k=['sales','qty','spd','mg','ktr'][i];h+=`<th class="${i===0?'sep-start':''}"><button type="button" data-detail-sort="s-${k}">${x} ↕</button></th>`});
- heads.forEach((x,i)=>{const k=['sales','qty','spd','mg','ktr'][i];h+=`<th class="${i===0?'oct-start':''}"><button type="button" data-detail-sort="${k}">${x} ↕</button></th>`});
- ['SPD Net','%MG','%KTR'].forEach((x,i)=>{const k=['spd','mg','ktr'][i];h+=`<th class="${i===0?'ou-start':''}"><button type="button" data-detail-sort="ou-${k}">${x} ↕</button></th>`});
+ for(let i=0;i<2;i++)h+='<col style="width:84px"><col style="width:48px"><col style="width:84px"><col style="width:94px"><col style="width:50px"><col style="width:50px">';
+ h+='<col style="width:90px"><col style="width:94px"><col style="width:52px"><col style="width:52px"></colgroup><thead><tr>';
+ h+=`<th rowspan="2"><button type="button" data-detail-sort="dept">${esc(label)} ↕</button></th><th colspan="6" class="sep-group">Performance ${DETAIL_MONTH_LABELS[detailMonthA]}<span class="detail-month-hj">HJ rata-rata ${Math.round(Math.max(0,...m.rows.map(r=>Number(r.hjS||0))))} Hari</span></th><th colspan="6" class="oct-group">Performance ${DETAIL_MONTH_LABELS[detailMonthB]}<span class="detail-month-hj">HJ rata-rata ${Math.round(Math.max(0,...m.rows.map(r=>Number(r.hjO||0))))} Hari</span></th><th colspan="4" class="ou-group">Over / Under (${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]})</th></tr><tr>`;
+ const headers=[['s-sales','Sales Net'],['s-qty','SPD Qty'],['s-spd','SPD Net'],['s-spd-toko','SPD Toko'],['s-mg','%MG'],['s-ktr','%KTR'],['sales','Sales Net'],['qty','SPD Qty'],['spd','SPD Net'],['spd-toko','SPD Toko'],['mg','%MG'],['ktr','%KTR'],['ou-spd','SPD Net'],['ou-spd-toko','SPD Toko'],['ou-mg','%MG'],['ou-ktr','%KTR']];
+ headers.forEach((x,i)=>h+=`<th class="${i===0?'sep-start':i===6?'oct-start':i===12?'ou-start':''}"><button type="button" data-detail-sort="${x[0]}">${x[1]} ↕</button></th>`);
  h+='</tr></thead><tbody>';
- sorted.forEach(r=>{
-  h+=`<tr><td><div class="dept-name">${esc(r.d)}</div></td>`;
-  cols.forEach((col,i)=>h+=`<td>${val(r,'s',col,i)}</td>`);
-  cols.forEach((col,i)=>h+=`<td>${val(r,'o',col,i)}</td>`);
-  [3,5,6].forEach((col,i)=>{const n=delta(r,col);const idx=i+2;h+=`<td class="${cellClass(n)}">${signed(n,idx)}</td>`});
-  h+='</tr>';
- });
- const r=m.total;
- h+='<tr class="grand-total-row"><td><div class="dept-name">GRAND TOTAL</div></td>';
- cols.forEach((col,i)=>h+=`<td>${val(r,'s',col,i)}</td>`);
- cols.forEach((col,i)=>h+=`<td>${val(r,'o',col,i)}</td>`);
- [3,5,6].forEach((col,i)=>{const n=col===6?0:delta(r,col);const idx=i+2;h+=`<td class="${cellClass(n)}">${signed(n,idx)}</td>`});
- h+='</tr></tbody></table>';
- $('desktopTable').innerHTML=h;
+ const rowHtml=r=>{let z=`<tr><td><div class="dept-name">${esc(r.d)}</div></td>`;
+ z+=`<td>${money(r.s[1])}</td><td>${qty(r.s[2])}</td><td>${money(r.s[3])}</td><td>${spdFmt(r.spdTokoS)}</td><td>${pct(r.s[5])}</td><td>${pct(r.s[6])}</td>`;
+ z+=`<td>${money(r.o[1])}</td><td>${qty(r.o[2])}</td><td>${money(r.o[3])}</td><td>${spdFmt(r.spdTokoO)}</td><td>${pct(r.o[5])}</td><td>${pct(r.o[6])}</td>`;
+ const ds=[delta(r,3),r.spdTokoDelta,delta(r,5),delta(r,6)];
+ ds.forEach((n,i)=>{const isSpdToko=i===1;z+=`<td class="${isSpdToko?(n===null?'muted':n>=0?'positive':'negative'):cellClass(n)}">${n===null?'—':(n>0?'+':n<0?'−':'')+(isSpdToko?spdFmt(Math.abs(n)):i===0?money(Math.abs(n)):pct(Math.abs(n)))}</td>`});
+ return z+'</tr>'};
+ sorted.forEach(r=>h+=rowHtml(r));h+=rowHtml(m.total).replace('GRAND TOTAL','GRAND TOTAL').replace('<tr>','<tr class="grand-total-row">');
+ h+='</tbody></table>';$('desktopTable').innerHTML=h;
  $('desktopTable').querySelectorAll('[data-detail-sort]').forEach(btn=>btn.addEventListener('click',()=>{const k=btn.dataset.detailSort;if(detailSort.key===k)detailSort.dir=detailSort.dir==='asc'?'desc':'asc';else{detailSort.key=k;detailSort.dir=k==='dept'?'asc':'desc'}renderTable(m,label);renderMobile(m,label)}));
 }
 function renderMobile(m, label='Departemen'){
- const cols=[1,2,3,5,6], names=['Sales Net','SPD Qty','SPD Net','%MG','%KTR'];
- const fmt=(n,i)=>i===1?qty(n):i===3||i===4?pct(n):money(n);
  const card=(r,isTotal=false)=>{
-  const one=(title,arr)=>`<div class="month-block"><div class="month-title">${title}</div><div class="metrics-grid">${cols.map((col,i)=>`<div class="metric"><span>${names[i]}</span><b>${fmt(arr[col],i)}</b></div>`).join('')}</div></div>`;
-  const ouCols=[3,5,6],ouNames=['SPD Net','%MG','%KTR'];const delta=ouCols.map((col,i)=>{const n=r.o[col]-r.s[col],idx=i+2,sign=n>0?'+':n<0?'−':'';return `<span>${ouNames[i]}: <b class="${cellClass(n)}">${sign}${fmt(Math.abs(n),idx)}</b></span>`}).join('');
-  return `<article class="dept-card" ${isTotal?'style="border:2px solid #9ec4dc"':''}><div class="dept-card-head">${esc(r.d)}${isTotal?' · Ringkasan':''}</div>${one(DETAIL_MONTH_LABELS[detailMonthA],r.s)}${one(DETAIL_MONTH_LABELS[detailMonthB],r.o)}<div class="ou-line"><div class="month-title">Over / Under (${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]})</div><div class="ou-values">${delta}</div></div></article>`;
+  const spdFmt=n=>n===null||!Number.isFinite(n)?'—':money(n);
+  const one=(title,a,spd)=>`<div class="month-block"><div class="month-title">${title}</div><div class="metrics-grid"><div class="metric"><span>Sales Net</span><b>${money(a[1])}</b></div><div class="metric"><span>SPD Qty</span><b>${qty(a[2])}</b></div><div class="metric"><span>SPD Net</span><b>${money(a[3])}</b></div><div class="metric"><span>SPD Toko</span><b>${spdFmt(spd)}</b></div><div class="metric"><span>%MG</span><b>${pct(a[5])}</b></div><div class="metric"><span>%KTR</span><b>${pct(a[6])}</b></div></div></div>`;
+  const ds=[r.o[3]-r.s[3],r.spdTokoDelta,r.o[5]-r.s[5],r.o[6]-r.s[6]],labels=['SPD Net','SPD Toko','%MG','%KTR'];
+  const delta=ds.map((n,i)=>`<span>${labels[i]}: <b class="${i===1?(n===null?'muted':n>=0?'positive':'negative'):cellClass(n)}">${n===null?'—':(n>0?'+':n<0?'−':'')+(i===1?spdFmt(Math.abs(n)):i===0?money(Math.abs(n)):pct(Math.abs(n)))}</b></span>`).join('');
+  return `<article class="dept-card" ${isTotal?'style="border:2px solid #9ec4dc"':''}><div class="dept-card-head">${esc(r.d)}${isTotal?' · Ringkasan':''}</div>${one(DETAIL_MONTH_LABELS[detailMonthA],r.s,r.spdTokoS)}${one(DETAIL_MONTH_LABELS[detailMonthB],r.o,r.spdTokoO)}<div class="ou-line"><div class="month-title">Over / Under (${DETAIL_MONTH_SHORT[detailMonthB]} − ${DETAIL_MONTH_SHORT[detailMonthA]})</div><div class="ou-values">${delta}</div></div></article>`;
  };
  const sorted=m.rows.filter(r=>{const n=r.o[3]-r.s[3];return detailOUFilter==='ALL'||(detailOUFilter==='OVER'&&n>0)||(detailOUFilter==='UNDER'&&n<0)||(detailOUFilter==='FLAT'&&n===0)}).sort((a,b)=>(b.o[3]-b.s[3])-(a.o[3]-a.s[3]));
  $('mobileList').innerHTML=sorted.map(r=>card(r)).join('')+card(m.total,true);
