@@ -267,6 +267,9 @@ body.mode-store-view #desktopTable thead tr:first-child th:first-child{top:0;lef
 .waiting-master main > :not(#masterUploadCard){display:none!important}
 @media(max-width:650px){#storeControls{grid-template-columns:1fr!important}}
 #totalSummary.total-summary{display:grid!important} #trendStoreIdentity[hidden]{display:none!important}
+
+/* Revisi: sembunyikan panel Total Performance (termasuk ALL TOKO). */
+#totalSummary.total-summary{display:none!important}
 </style></head>
 <body class="waiting-master">
 <header class="topbar"><div class="top-inner">
@@ -364,7 +367,12 @@ const STORES=[];
 const $=id=>document.getElementById(id);
 const fmtInt=new Intl.NumberFormat('id-ID',{maximumFractionDigits:0});
 const fmt2=new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
-const money=n=>fmtInt.format(Math.round(Number(n)||0));
+const money=n=>{
+ const v=Number(n)||0, a=Math.abs(v), sign=v<0?'−':'';
+ if(a>=1e9)return sign+(a/1e9).toLocaleString('id-ID',{maximumFractionDigits:1})+' M';
+ if(a>=1e6)return sign+(a/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt';
+ return sign+fmtInt.format(Math.round(a));
+};
 const qty=n=>fmtInt.format(Math.round(Number(n)||0));
 const dec=n=>fmt2.format(Number(n)||0);
 const pct=n=>fmt2.format(Number(n)||0)+'%';
