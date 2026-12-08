@@ -373,7 +373,12 @@ const money=n=>{
  if(a>=1e6)return sign+(a/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt';
  return sign+fmtInt.format(Math.round(a));
 };
-const qty=n=>fmtInt.format(Math.round(Number(n)||0));
+const qty=n=>{
+ const v=Number(n)||0, a=Math.abs(v), sign=v<0?'−':'';
+ if(a>=1e9)return sign+(a/1e9).toLocaleString('id-ID',{maximumFractionDigits:1})+' M';
+ if(a>=1e6)return sign+(a/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt';
+ return sign+fmtInt.format(Math.round(a));
+};
 const dec=n=>fmt2.format(Number(n)||0);
 const pct=n=>fmt2.format(Number(n)||0)+'%';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -412,7 +417,7 @@ const TREND_DATA=[];
 const trendStoreMeta=new Map(STORES.map(s=>[String(s[0]),{code:String(s[0]),name:String(s[2]||s[0]),as:String(s[3]||''),am:String(s[4]||'')} ]));
 const trendDeptSet=new Set(DEPTS);
 const trendCompactMoney=v=>{const a=Math.abs(v),n=a>=1e9?(v/1e9).toLocaleString('id-ID',{maximumFractionDigits:2})+' M':a>=1e6?(v/1e6).toLocaleString('id-ID',{maximumFractionDigits:2})+' Jt':a>=1e3?(v/1e3).toLocaleString('id-ID',{maximumFractionDigits:1})+' Rb':Math.round(v).toLocaleString('id-ID');return n};
-const trendFmt=(v,metric)=>{if(v===null||!Number.isFinite(v))return '—';const f=TREND_METRICS[metric].fmt;if(f==='money')return trendCompactMoney(v);if(f==='qty')return Math.round(v).toLocaleString('id-ID');return (v*100).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'};
+const trendFmt=(v,metric)=>{if(v===null||!Number.isFinite(v))return '—';const f=TREND_METRICS[metric].fmt;if(f==='money')return trendCompactMoney(v);if(f==='qty')return qty(v);return (v*100).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'};
 const trendSigned=(v,metric)=>v===null||!Number.isFinite(v)?'—':(v>0?'+':'')+trendFmt(v,metric);
 const trendPct=(a,b)=>b===0?(a===0?0:null):(a-b)/Math.abs(b);
 const trendEl=id=>document.getElementById(id);
